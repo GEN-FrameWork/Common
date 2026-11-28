@@ -18,6 +18,68 @@ Run with no arguments to print the built-in help.
 
 ---
 
+## Recommended directory layout
+
+Keep your own applications **outside** the GEN Framework install tree. GEN is a shared dependency; projects should sit beside it (or in sibling groups), never inside it.
+
+The folder that holds GEN can use any name (`GENFrameWork`, `GEN_FrameWork`, `genframework`, …).
+
+### Option A — GEN next to your projects
+
+```text
+Projects/
+├── ProjectGroup/
+│   ├── ProjectX/
+│   └── ProjectY/
+├── Project1/
+├── Project2/
+└── GENFrameWork/                 ← framework install path
+    ├── Common/
+    ├── GEN/
+    ├── ThirdPartyLibraries/
+    ├── Examples/
+    ├── Resources/
+    ├── Tests/
+    ├── Utilities/
+    └── Documents/
+```
+
+### Option B — GEN as a sibling of the projects folder
+
+```text
+├── Projects/
+│   ├── ProjectGroup/
+│   │   ├── ProjectX/
+│   │   └── ProjectY/
+│   ├── Project1/
+│   └── Project2/
+└── GENFrameWork/                 ← framework install path
+    ├── Common/
+    ├── GEN/
+    ├── ThirdPartyLibraries/
+    ├── Examples/
+    ├── Resources/
+    ├── Tests/
+    ├── Utilities/
+    └── Documents/
+```
+
+### Do not do this
+
+```text
+GENFrameWork/
+├── Common/
+├── GEN/
+├── …
+└── MyApp/                        ← ✗ project inside GEN — do not
+```
+
+**Do not** place a project inside the directory where you install or download GEN Framework. That mixes your code with framework repos, complicates updates (`UPDATE GEN`), and breaks the expected layout of the cloned repositories.
+
+Each project should point at GEN through its own CMake/`GEN_DIRECTORY` (or equivalent) relative path, from a location **outside** the framework root.
+
+---
+
 ## Prerequisites
 
 ### Common (Windows and Linux)
@@ -45,7 +107,9 @@ Native `COMPILE` uses the Microsoft toolchain:
 - On **WSL2**, a working Docker setup (Docker Desktop with WSL integration, or Docker Engine inside the distro)
 - Enough disk space for compiler images (`gen_compiler_image_*`)
 
-The framework tree is mounted into the container at the **same absolute host path**. Any folder name is fine (for example `/home/user/genframework`); it no longer has to be called `GEN_FrameWork`.
+**Why Docker on Linux is recommended:** compilation is better when each target platform runs in its own container (toolchains isolated per platform: `INTEL64`, `ARM64`, `RPI64`, Android, …). That keeps multiplatform builds reproducible and avoids mixing host packages for every architecture. Installing Docker on Linux (or WSL) is strongly advised if you will use this installer to compile.
+
+The framework tree is mounted into the container at the **same absolute host path**. Any folder name is fine (for example `/home/user/genframework`); it does not have to be called `GEN_FrameWork`.
 
 ---
 
@@ -57,16 +121,18 @@ Creates the target directory if needed and clones all framework repositories on 
 
 Before cloning, the installer prints the latest GEN version from remote tags.
 
+Choose an absolute path that matches one of the recommended layouts above (GEN as a peer of your projects, not a parent of them).
+
 ### Windows
 
 ```bat
-install.bat INSTALL GEN C:\GENFrameWork
+install.bat INSTALL GEN C:\Projects\GENFrameWork
 ```
 
 ### Linux / WSL
 
 ```bash
-./install.bash INSTALL GEN /home/user/genframework
+./install.bash INSTALL GEN /home/user/Projects/genframework
 ```
 
 Notes:
@@ -84,13 +150,13 @@ Requires that the target directory already exists. Runs `git fetch` / `checkout 
 ### Windows
 
 ```bat
-install.bat UPDATE GEN C:\GENFrameWork
+install.bat UPDATE GEN C:\Projects\GENFrameWork
 ```
 
 ### Linux / WSL
 
 ```bash
-./install.bash UPDATE GEN /home/user/genframework
+./install.bash UPDATE GEN /home/user/Projects/genframework
 ```
 
 ---
@@ -117,13 +183,13 @@ Only **one** host flavor can live in those folders at a time. Install on the OS 
 ### Windows
 
 ```bat
-install.bat INSTALL ANDROID_NDK-SDK C:\GENFrameWork
+install.bat INSTALL ANDROID_NDK-SDK C:\Projects\GENFrameWork
 ```
 
 ### Linux / WSL
 
 ```bash
-./install.bash INSTALL ANDROID_NDK-SDK /home/user/genframework
+./install.bash INSTALL ANDROID_NDK-SDK /home/user/Projects/genframework
 ```
 
 ---
@@ -150,23 +216,23 @@ On each run the installer:
 Native MSVC compile (no `DOCKER`):
 
 ```bat
-install.bat COMPILE EXAMPLES   C:\GENFrameWork
-install.bat COMPILE TESTS      C:\GENFrameWork
-install.bat COMPILE UTILITIES  C:\GENFrameWork
-install.bat COMPILE ALL        C:\GENFrameWork
+install.bat COMPILE EXAMPLES   C:\Projects\GENFrameWork
+install.bat COMPILE TESTS      C:\Projects\GENFrameWork
+install.bat COMPILE UTILITIES  C:\Projects\GENFrameWork
+install.bat COMPILE ALL        C:\Projects\GENFrameWork
 ```
 
 Typical platforms include `INTEL32` / `INTEL64`. Android platforms are added when the Windows Android SDK/NDK is installed.
 
 ### Linux / WSL
 
-Compile is called with **`DOCKER`** (images per platform, container build):
+Compile is called with **`DOCKER`** (one image/container path per platform — preferred for multiplatform builds):
 
 ```bash
-./install.bash COMPILE EXAMPLES   /home/user/genframework
-./install.bash COMPILE TESTS      /home/user/genframework
-./install.bash COMPILE UTILITIES  /home/user/genframework
-./install.bash COMPILE ALL        /home/user/genframework
+./install.bash COMPILE EXAMPLES   /home/user/Projects/genframework
+./install.bash COMPILE TESTS      /home/user/Projects/genframework
+./install.bash COMPILE UTILITIES  /home/user/Projects/genframework
+./install.bash COMPILE ALL        /home/user/Projects/genframework
 ```
 
 Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linux SDK/NDK is installed. The first run builds Docker images and can take a long time.
@@ -175,11 +241,12 @@ Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linu
 
 ## Suggested flow
 
-1. Install prerequisites for your host (Git, Python; plus VS 2022 on Windows, or Docker on Linux/WSL).
-2. `INSTALL GEN` into an absolute path.
-3. Optional: `INSTALL ANDROID_NDK-SDK` if you need Android builds on that same host.
-4. `COMPILE EXAMPLES` (or `TESTS` / `UTILITIES` / `ALL`).
-5. Later: `UPDATE GEN` then compile again as needed.
+1. Decide the folder layout (GEN beside your projects; never put apps inside GEN).
+2. Install prerequisites for your host (Git, Python; plus VS 2022 on Windows, or Docker on Linux/WSL).
+3. `INSTALL GEN` into an absolute path.
+4. Optional: `INSTALL ANDROID_NDK-SDK` if you need Android builds on that same host.
+5. `COMPILE EXAMPLES` (or `TESTS` / `UTILITIES` / `ALL`).
+6. Later: `UPDATE GEN` then compile again as needed.
 
 ---
 
@@ -187,16 +254,16 @@ Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linu
 
 ```bat
 REM Windows
-install.bat INSTALL GEN C:\GENFrameWork
-install.bat UPDATE GEN C:\GENFrameWork
-install.bat INSTALL ANDROID_NDK-SDK C:\GENFrameWork
-install.bat COMPILE EXAMPLES C:\GENFrameWork
+install.bat INSTALL GEN C:\Projects\GENFrameWork
+install.bat UPDATE GEN C:\Projects\GENFrameWork
+install.bat INSTALL ANDROID_NDK-SDK C:\Projects\GENFrameWork
+install.bat COMPILE EXAMPLES C:\Projects\GENFrameWork
 ```
 
 ```bash
 # Linux / WSL
-./install.bash INSTALL GEN /home/user/genframework
-./install.bash UPDATE GEN /home/user/genframework
-./install.bash INSTALL ANDROID_NDK-SDK /home/user/genframework
-./install.bash COMPILE EXAMPLES /home/user/genframework
+./install.bash INSTALL GEN /home/user/Projects/genframework
+./install.bash UPDATE GEN /home/user/Projects/genframework
+./install.bash INSTALL ANDROID_NDK-SDK /home/user/Projects/genframework
+./install.bash COMPILE EXAMPLES /home/user/Projects/genframework
 ```
