@@ -5,6 +5,7 @@
 # Installs the Android development environment expected by GEN into:
 #   ThirdPartyLibraries/android-sdk
 #   ThirdPartyLibraries/android-ndk
+#   ThirdPartyLibraries/jdk          (Microsoft OpenJDK, if host JDK is missing/too old)
 #
 # The package/version set is shared with InstallAndroidNDK-SDK.bat through
 # AndroidPackages.cfg.
@@ -18,6 +19,7 @@ THIRDPARTY_DIR="${GEN_ROOT}/ThirdPartyLibraries"
 CONFIG_FILE="${SCRIPT_DIR}/AndroidPackages.cfg"
 SDK_ROOT="${THIRDPARTY_DIR}/android-sdk"
 NDK_ROOT="${THIRDPARTY_DIR}/android-ndk"
+JDK_ROOT="${THIRDPARTY_DIR}/jdk"
 TMP_ROOT="${TMPDIR:-/tmp}/gen-android-install-$$"
 
 FORCE=0
@@ -43,10 +45,13 @@ Options:
   --ndk-only    Install or validate only the Android NDK.
   -h, --help    Show this help.
 
-Environment:
-  GEN_ANDROID_ACCEPT_LICENSES=1
-                Automatically answer 'yes' to Android SDK license prompts.
-                Otherwise sdkmanager --licenses is interactive.
+Licenses:
+  Android SDK licenses are accepted automatically (non-interactive).
+
+JDK:
+  Ensures a JDK >= JDK_MIN_MAJOR (from AndroidPackages.cfg). Uses the host
+  JDK when suitable; otherwise installs Microsoft OpenJDK under
+  ThirdPartyLibraries/jdk.
 USAGE
 }
 
@@ -79,6 +84,10 @@ source "$CONFIG_FILE"
 : "${CMDLINE_TOOLS_LINUX_SHA256:?Missing CMDLINE_TOOLS_LINUX_SHA256 in AndroidPackages.cfg}"
 : "${NDK_LINUX_URL:?Missing NDK_LINUX_URL in AndroidPackages.cfg}"
 : "${NDK_LINUX_SHA1:?Missing NDK_LINUX_SHA1 in AndroidPackages.cfg}"
+: "${JDK_MIN_MAJOR:?Missing JDK_MIN_MAJOR in AndroidPackages.cfg}"
+: "${JDK_VERSION:?Missing JDK_VERSION in AndroidPackages.cfg}"
+: "${JDK_LINUX_URL:?Missing JDK_LINUX_URL in AndroidPackages.cfg}"
+: "${JDK_LINUX_SHA256:?Missing JDK_LINUX_SHA256 in AndroidPackages.cfg}"
 
 cleanup() {
   rm -rf -- "$TMP_ROOT"
@@ -137,8 +146,78 @@ verify_sha1() {
   [[ "${actual,,}" == "${expected,,}" ]] || die "SHA-1 mismatch for $file (expected $expected, got $actual)"
 }
 
-ensure_java() {
-  command -v java >/dev/null 2>&1 || die "Java is required by Android sdkmanager. Install a JDK and ensure 'java' is in PATH."
+java_major_from_binary() {
+  local java_bin="$1" line major
+  [[ -x "$java_bin" ]] || return 1
+  line="$("$java_bin" -version 2>&1 | head -n 1 || true)"
+  major="$(printf '%s\n' "$line" | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p')"
+  [[ -n "$major" ]] || return 1
+  printf '%s\n' "$major"
+}
+
+use_jdk_home() {
+  local home="$1"
+  [[ -x "$home/bin/java" ]] || die "Invalid JDK home (java missing): $home"
+  export JAVA_HOME="$home"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  info "Using JDK: $JAVA_HOME (major $(java_major_from_binary "$JAVA_HOME/bin/java"))"
+}
+
+install_bundled_jdk() {
+  local archive extract_dir java_bin jdk_home
+
+  need_command tar
+  mkdir -p "$TMP_ROOT" "$THIRDPARTY_DIR"
+  archive="$TMP_ROOT/microsoft-jdk-linux.tar.gz"
+  extract_dir="$TMP_ROOT/jdk-extract"
+
+  info "Downloading Microsoft OpenJDK ${JDK_VERSION}..."
+  download_file "$JDK_LINUX_URL" "$archive"
+  info "Verifying Microsoft OpenJDK SHA-256..."
+  verify_sha256 "$archive" "$JDK_LINUX_SHA256"
+
+  rm -rf "$extract_dir"
+  mkdir -p "$extract_dir"
+  tar -xzf "$archive" -C "$extract_dir"
+
+  java_bin="$(find "$extract_dir" -type f -path '*/bin/java' | head -n 1 || true)"
+  [[ -n "$java_bin" ]] || die "Unexpected JDK archive layout (bin/java not found)."
+  jdk_home="$(cd -- "$(dirname -- "$java_bin")/.." && pwd)"
+
+  rm -rf "$JDK_ROOT"
+  mv "$jdk_home" "$JDK_ROOT"
+  chmod +x "$JDK_ROOT/bin/"* 2>/dev/null || true
+  [[ -x "$JDK_ROOT/bin/java" ]] || die "Bundled JDK was not installed correctly: $JDK_ROOT"
+  info "Installed bundled JDK at $JDK_ROOT"
+}
+
+ensure_jdk() {
+  local major="" java_bin="" resolved=""
+
+  if command -v java >/dev/null 2>&1; then
+    java_bin="$(command -v java)"
+    if major="$(java_major_from_binary "$java_bin")"; then
+      if [[ "$major" -ge "$JDK_MIN_MAJOR" ]]; then
+        resolved="$(cd -- "$(dirname -- "$java_bin")/.." && pwd)"
+        use_jdk_home "$resolved"
+        return
+      fi
+      warn "Host JDK major $major is older than required minimum $JDK_MIN_MAJOR."
+    fi
+  fi
+
+  if [[ -x "$JDK_ROOT/bin/java" ]]; then
+    if major="$(java_major_from_binary "$JDK_ROOT/bin/java")"; then
+      if [[ "$major" -ge "$JDK_MIN_MAJOR" && "$FORCE" -eq 0 ]]; then
+        use_jdk_home "$JDK_ROOT"
+        return
+      fi
+    fi
+  fi
+
+  [[ "$CHECK_ONLY" -eq 0 ]] || die "No suitable JDK (>= $JDK_MIN_MAJOR) found. Run without --check to install Microsoft OpenJDK ${JDK_VERSION}."
+  install_bundled_jdk
+  use_jdk_home "$JDK_ROOT"
 }
 
 sdkmanager_path() {
@@ -182,37 +261,38 @@ accept_sdk_licenses() {
   local sdkmanager rc
   sdkmanager="$(sdkmanager_path)"
 
-  if [[ "${GEN_ANDROID_ACCEPT_LICENSES:-0}" == "1" ]]; then
-    info "Accepting Android SDK licenses (GEN_ANDROID_ACCEPT_LICENSES=1)..."
-    set +o pipefail
-    yes | "$sdkmanager" --sdk_root="$SDK_ROOT" --licenses
-    rc=${PIPESTATUS[1]}
-    set -o pipefail
-    [[ "$rc" -eq 0 ]] || die "sdkmanager --licenses failed with exit code $rc"
-  else
-    info "Android SDK licenses must be accepted to install packages."
-    info "Review the licenses shown by sdkmanager and answer the prompts."
-    "$sdkmanager" --sdk_root="$SDK_ROOT" --licenses
+  info "Accepting Android SDK licenses (non-interactive)..."
+  set +o pipefail
+  yes | "$sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null
+  rc=${PIPESTATUS[1]}
+  set -o pipefail
+  # sdkmanager --licenses may return non-zero even after all licenses are accepted
+  # when stdin closes (yes EOF); treat already-accepted as success if packages can install.
+  if [[ "$rc" -ne 0 ]]; then
+    warn "sdkmanager --licenses exited with code $rc (continuing; packages may already be licensed)."
   fi
 }
 
 install_sdk_packages() {
-  local sdkmanager
+  local sdkmanager rc
   sdkmanager="$(sdkmanager_path)"
-  ensure_java
 
   [[ "$CHECK_ONLY" -eq 0 ]] || return
 
   accept_sdk_licenses
 
   info "Installing required Android SDK packages..."
-  "$sdkmanager" --sdk_root="$SDK_ROOT" \
+  set +o pipefail
+  yes | "$sdkmanager" --sdk_root="$SDK_ROOT" \
     "platform-tools" \
     "build-tools;${SDK_BUILD_TOOLS_1}" \
     "build-tools;${SDK_BUILD_TOOLS_2}" \
     "platforms;android-${SDK_PLATFORM_1}" \
     "platforms;android-${SDK_PLATFORM_2}" \
     "platforms;android-${SDK_PLATFORM_3}"
+  rc=${PIPESTATUS[1]}
+  set -o pipefail
+  [[ "$rc" -eq 0 ]] || die "sdkmanager package install failed with exit code $rc"
 }
 
 validate_sdk() {
@@ -305,10 +385,12 @@ main() {
   info "ThirdPartyLibraries root: $THIRDPARTY_DIR"
   info "Android SDK target    : $SDK_ROOT"
   info "Android NDK target    : $NDK_ROOT"
+  info "Bundled JDK target    : $JDK_ROOT (min major $JDK_MIN_MAJOR)"
+
+  ensure_jdk
 
   if [[ "$INSTALL_SDK" -eq 1 ]]; then
     if [[ "$CHECK_ONLY" -eq 0 ]]; then
-      ensure_java
       install_cmdline_tools
       install_sdk_packages
     fi
