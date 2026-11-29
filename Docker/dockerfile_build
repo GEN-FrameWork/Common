@@ -18,8 +18,10 @@ RUN set -eux; \
 
 WORKDIR ${DOCKERDOMAIN}
 
+# Invoke via bash: direct exec of ./compile.bash fails with "permission denied"
+# when the tree is on a Windows/WSL (9p/drvfs) mount even if ls shows +x.
 #ENTRYPOINT ["python3", "./compile.py"]
-ENTRYPOINT ["./compile.bash"]
+ENTRYPOINT ["/bin/bash", "./compile.bash"]
 CMD []
 
 #CMD ["bash"]

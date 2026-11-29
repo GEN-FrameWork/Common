@@ -130,7 +130,9 @@ Creates the target directory if needed and clones all framework repositories on 
 
 Before cloning, the installer prints the latest GEN version from remote tags.
 
-**By default**, after a successful clone, `INSTALL GEN` also installs the host Android SDK/NDK into `ThirdPartyLibraries` (Windows flavor on Windows, Linux flavor on Linux/WSL). Licenses are accepted automatically (non-interactive). If no suitable **JDK 17+** is present, Microsoft OpenJDK 17 is installed under `ThirdPartyLibraries/jdk`.
+After cloning, the installer ensures **user write permission** on the whole tree (files and directories).
+
+**By default**, after that, `INSTALL GEN` also installs the host Android SDK/NDK into `ThirdPartyLibraries` (Windows flavor on Windows, Linux flavor on Linux/WSL). Licenses are accepted automatically (non-interactive). If no suitable **JDK 17+** is present, Microsoft OpenJDK 17 is installed under `ThirdPartyLibraries/jdk`.
 
 Use `INSTALL GEN_NOTANDROID` to clone the repos only and skip Android SDK/NDK.
 
@@ -160,7 +162,7 @@ Notes:
 
 ## 2. Update GEN (`UPDATE GEN`)
 
-Requires that the target directory already exists. Runs `git fetch` / `checkout develop` / `pull` on each repository and shows the latest GEN tag first.
+Requires that the target directory already exists. Runs `git fetch` / `checkout develop` / `pull` on each repository, shows the latest GEN tag first, then re-applies user write permissions on the whole tree.
 
 ### Windows
 

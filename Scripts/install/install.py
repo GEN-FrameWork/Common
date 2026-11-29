@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -54,15 +55,16 @@ Usage:
 Commands (uppercase):
   INSTALL GEN <absolute_path>
       Create <absolute_path> if needed, clone develop of all gen_framework
-      repositories over HTTPS from GitLab, then install the host Android
-      SDK/NDK into ThirdPartyLibraries (non-interactive licenses).
+      repositories over HTTPS from GitLab, ensure user write permissions on
+      the whole tree, then install the host Android SDK/NDK into
+      ThirdPartyLibraries (non-interactive licenses).
 
   INSTALL GEN_NOTANDROID <absolute_path>
       Same as INSTALL GEN but skips the Android SDK/NDK step.
 
   UPDATE GEN <absolute_path>
       Require that <absolute_path> already exists, then git pull develop on
-      each repository.
+      each repository and re-apply user write permissions on the tree.
 
   INSTALL ANDROID_NDK-SDK <absolute_path>
       Install the Android SDK/NDK for the current host OS (Windows or Linux)
@@ -202,6 +204,36 @@ def repo_url(name: str) -> str:
     return f"{GITLAB_GROUP}/{name.lower()}.git"
 
 
+def ensure_tree_writable(root: Path) -> None:
+    """Add user write permission on every file and directory under root.
+
+    Also keeps user-execute on directories so the tree stays traversable.
+    On Windows this clears the read-only attribute via os.chmod.
+    """
+    print(f"Ensuring write permissions under {root} ...")
+    if not root.exists():
+        return
+
+    updated = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        paths = [Path(dirpath)]
+        paths.extend(Path(dirpath) / name for name in dirnames)
+        paths.extend(Path(dirpath) / name for name in filenames)
+        for path in paths:
+            try:
+                mode = path.stat().st_mode
+                new_mode = mode | stat.S_IWUSR
+                if stat.S_ISDIR(mode):
+                    new_mode |= stat.S_IXUSR
+                if new_mode != mode:
+                    os.chmod(path, new_mode)
+                    updated += 1
+            except OSError as exc:
+                print(f"WARNING: could not set write permission on {path}: {exc}")
+
+    print(f"Write permissions ensured ({updated} paths updated).")
+
+
 def install_gen(root: Path, *, install_android: bool = True) -> None:
     operation = "INSTALL GEN" if install_android else "INSTALL GEN_NOTANDROID"
     print_gen_operation_header(operation, root)
@@ -228,6 +260,7 @@ def install_gen(root: Path, *, install_android: bool = True) -> None:
         print()
 
     print(f"{operation} clone completed: {root}")
+    ensure_tree_writable(root)
     if install_android:
         install_android_ndk_sdk(root)
         print(f"{operation} completed (repos + Android NDK/SDK): {root}")
@@ -256,6 +289,7 @@ def update_gen(root: Path) -> None:
         run_git(["pull", "origin", BRANCH], cwd=dest)
         print()
 
+    ensure_tree_writable(root)
     print(f"UPDATE GEN completed: {root}")
 
 
