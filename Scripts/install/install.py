@@ -53,8 +53,12 @@ Usage:
 
 Commands (uppercase):
   INSTALL GEN <absolute_path>
-      Create <absolute_path> if needed and clone the develop branch of all
-      gen_framework repositories over HTTPS from GitLab.
+      Create <absolute_path> if needed, clone develop of all gen_framework
+      repositories over HTTPS from GitLab, then install the host Android
+      SDK/NDK into ThirdPartyLibraries (non-interactive licenses).
+
+  INSTALL GEN_NOTANDROID <absolute_path>
+      Same as INSTALL GEN but skips the Android SDK/NDK step.
 
   UPDATE GEN <absolute_path>
       Require that <absolute_path> already exists, then git pull develop on
@@ -64,6 +68,9 @@ Commands (uppercase):
       Install the Android SDK/NDK for the current host OS (Windows or Linux)
       into <absolute_path>/ThirdPartyLibraries. Requires that ThirdPartyLibraries
       already exists. Uses Common/Scripts/android_ndk-sdk from that tree.
+      Licenses are accepted automatically (non-interactive). If no suitable
+      JDK 17+ is found, Microsoft OpenJDK 17 is installed under
+      ThirdPartyLibraries/jdk.
 
   COMPILE EXAMPLES|TESTS|UTILITIES|ALL <absolute_path>
       Compile selected applications from listapp.txt via Common/Scripts/compile
@@ -74,17 +81,19 @@ Commands (uppercase):
 
 Examples:
   Windows:  install.bat INSTALL GEN C:/GENFrameWork
+            install.bat INSTALL GEN_NOTANDROID C:/GENFrameWork
             install.bat UPDATE GEN C:/GENFrameWork
             install.bat INSTALL ANDROID_NDK-SDK C:/GENFrameWork
             install.bat COMPILE EXAMPLES C:/GENFrameWork
             install.bat COMPILE TESTS C:/GENFrameWork
             install.bat COMPILE UTILITIES C:/GENFrameWork
             install.bat COMPILE ALL C:/GENFrameWork
-  Linux:    install.bash INSTALL GEN /home/user/genframework
-            install.bash UPDATE GEN /home/user/genframework
-            install.bash INSTALL ANDROID_NDK-SDK /home/user/genframework
-            install.bash COMPILE EXAMPLES /home/user/genframework
-            install.bash COMPILE ALL /home/user/genframework
+  Linux:    install.bash INSTALL GEN /home/[user]/genframework
+            install.bash INSTALL GEN_NOTANDROID /home/[user]/genframework
+            install.bash UPDATE GEN /home/[user]/genframework
+            install.bash INSTALL ANDROID_NDK-SDK /home/[user]/genframework
+            install.bash COMPILE EXAMPLES /home/[user]/genframework
+            install.bash COMPILE ALL /home/[user]/genframework
 
 Repositories ({BRANCH} via HTTPS):
   {", ".join(REPOS)}
@@ -105,7 +114,11 @@ def require_git() -> None:
 
 
 def run_git(args: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    cmd = ["git", *args]
+    # Windows MAX_PATH breaks checkout of some Tests assets unless long paths are enabled.
+    if os.name == "nt":
+        cmd = ["git", "-c", "core.longpaths=true", *args]
+    else:
+        cmd = ["git", *args]
     print(f"  > {' '.join(cmd)}")
     result = subprocess.run(
         cmd,
@@ -189,8 +202,9 @@ def repo_url(name: str) -> str:
     return f"{GITLAB_GROUP}/{name.lower()}.git"
 
 
-def install_gen(root: Path) -> None:
-    print_gen_operation_header("INSTALL GEN", root)
+def install_gen(root: Path, *, install_android: bool = True) -> None:
+    operation = "INSTALL GEN" if install_android else "INSTALL GEN_NOTANDROID"
+    print_gen_operation_header(operation, root)
     root.mkdir(parents=True, exist_ok=True)
 
     for name in REPOS:
@@ -213,7 +227,12 @@ def install_gen(root: Path) -> None:
         )
         print()
 
-    print(f"INSTALL GEN completed: {root}")
+    print(f"{operation} clone completed: {root}")
+    if install_android:
+        install_android_ndk_sdk(root)
+        print(f"{operation} completed (repos + Android NDK/SDK): {root}")
+    else:
+        print(f"{operation} completed (repos only, no Android NDK/SDK): {root}")
 
 
 def update_gen(root: Path) -> None:
@@ -266,14 +285,18 @@ def install_android_ndk_sdk(root: Path) -> None:
     print()
     print(f"INSTALL ANDROID_NDK-SDK ({host}) -> {third_party}")
     print(f"  using {script}")
+    print("  licenses: auto-accept (non-interactive)")
     print()
+
+    env = os.environ.copy()
+    env["GEN_ANDROID_ACCEPT_LICENSES"] = "1"
 
     if os.name == "nt":
         cmd = ["cmd", "/c", str(script)]
     else:
         cmd = ["bash", str(script)]
 
-    result = subprocess.run(cmd, cwd=str(script.parent))
+    result = subprocess.run(cmd, cwd=str(script.parent), env=env)
     if result.returncode != 0:
         fail(f"Android NDK/SDK installer failed with exit code {result.returncode}.")
 
@@ -392,17 +415,24 @@ def main(argv: list[str]) -> int:
 
     if command == "INSTALL":
         if len(argv) < 3:
-            fail("usage: INSTALL GEN|ANDROID_NDK-SDK <absolute_path>")
+            fail("usage: INSTALL GEN|GEN_NOTANDROID|ANDROID_NDK-SDK <absolute_path>")
         target = argv[1]
         path = resolve_absolute_path(argv[2])
         if target == "GEN":
             require_git()
-            install_gen(path)
+            install_gen(path, install_android=True)
+            return 0
+        if target == "GEN_NOTANDROID":
+            require_git()
+            install_gen(path, install_android=False)
             return 0
         if target == ANDROID_TARGET:
             install_android_ndk_sdk(path)
             return 0
-        fail(f"unknown INSTALL target '{target}'. Use GEN or ANDROID_NDK-SDK.")
+        fail(
+            f"unknown INSTALL target '{target}'. "
+            "Use GEN, GEN_NOTANDROID, or ANDROID_NDK-SDK."
+        )
 
     if command == "UPDATE":
         if len(argv) < 3 or argv[1] != "GEN":

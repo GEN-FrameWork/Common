@@ -95,7 +95,11 @@ Native `COMPILE` uses the Microsoft toolchain:
 
 - **Visual Studio 2022** with C++ desktop workload (MSVC, Windows SDK)
 - **CMake** (used by the GEN compile scripts)
-- Optional for Android on Windows: **JDK** (required by Android `sdkmanager`) plus the Android SDK/NDK installed via this installer (see below)
+
+For **Android** builds on Windows you also need:
+
+- A **JDK 17+**. If missing or too old, the Android installer installs Microsoft OpenJDK 17 under `ThirdPartyLibraries\jdk`
+- Android SDK/NDK for Windows under `ThirdPartyLibraries` (via `INSTALL GEN` or `INSTALL ANDROID_NDK-SDK`)
 
 `DOCKER` is **not** used on Windows; `compile.bat` drives local MSVC builds.
 
@@ -107,13 +111,18 @@ Native `COMPILE` uses the Microsoft toolchain:
 - On **WSL2**, a working Docker setup (Docker Desktop with WSL integration, or Docker Engine inside the distro)
 - Enough disk space for compiler images (`gen_compiler_image_*`)
 
+For **Android** builds on Linux/WSL you also need:
+
+- A **JDK 17+**. If missing or too old, the Android installer installs Microsoft OpenJDK 17 under `ThirdPartyLibraries/jdk`
+- Android SDK/NDK for Linux under `ThirdPartyLibraries` (via `INSTALL GEN` or `INSTALL ANDROID_NDK-SDK`)
+
 **Why Docker on Linux is recommended:** compilation is better when each target platform runs in its own container (toolchains isolated per platform: `INTEL64`, `ARM64`, `RPI64`, Android, …). That keeps multiplatform builds reproducible and avoids mixing host packages for every architecture. Installing Docker on Linux (or WSL) is strongly advised if you will use this installer to compile.
 
-The framework tree is mounted into the container at the **same absolute host path**. Any folder name is fine (for example `/home/user/genframework`); it does not have to be called `GEN_FrameWork`.
+The framework tree is mounted into the container at the **same absolute host path**. Any folder name is fine (for example `/home/[user]/genframework`); it does not have to be called `GEN_FrameWork`.
 
 ---
 
-## 1. Download GEN (`INSTALL GEN`)
+## 1. Download GEN (`INSTALL GEN` / `INSTALL GEN_NOTANDROID`)
 
 Creates the target directory if needed and clones all framework repositories on `develop` over HTTPS:
 
@@ -121,18 +130,24 @@ Creates the target directory if needed and clones all framework repositories on 
 
 Before cloning, the installer prints the latest GEN version from remote tags.
 
+**By default**, after a successful clone, `INSTALL GEN` also installs the host Android SDK/NDK into `ThirdPartyLibraries` (Windows flavor on Windows, Linux flavor on Linux/WSL). Licenses are accepted automatically (non-interactive). If no suitable **JDK 17+** is present, Microsoft OpenJDK 17 is installed under `ThirdPartyLibraries/jdk`.
+
+Use `INSTALL GEN_NOTANDROID` to clone the repos only and skip Android SDK/NDK.
+
 Choose an absolute path that matches one of the recommended layouts above (GEN as a peer of your projects, not a parent of them).
 
 ### Windows
 
 ```bat
 install.bat INSTALL GEN C:\Projects\GENFrameWork
+install.bat INSTALL GEN_NOTANDROID C:\Projects\GENFrameWork
 ```
 
 ### Linux / WSL
 
 ```bash
-./install.bash INSTALL GEN /home/user/Projects/genframework
+./install.bash INSTALL GEN /home/[user]/Projects/genframework
+./install.bash INSTALL GEN_NOTANDROID /home/[user]/Projects/genframework
 ```
 
 Notes:
@@ -156,20 +171,24 @@ install.bat UPDATE GEN C:\Projects\GENFrameWork
 ### Linux / WSL
 
 ```bash
-./install.bash UPDATE GEN /home/user/Projects/genframework
+./install.bash UPDATE GEN /home/[user]/Projects/genframework
 ```
 
 ---
 
 ## 3. Android SDK / NDK (`INSTALL ANDROID_NDK-SDK`)
 
-Only needed if you will build **Android** targets (`ANDROID32` / `ANDROID64`). The GEN compile scripts enable Android automatically when a matching host SDK/NDK is present under `ThirdPartyLibraries`.
+Already run at the end of `INSTALL GEN`. Use this command to install or refresh the SDK/NDK alone (for example after `INSTALL GEN_NOTANDROID`, or to reinstall).
+
+The GEN compile scripts enable Android automatically when a matching host SDK/NDK is present under `ThirdPartyLibraries`.
 
 Requires:
 
-- `<absolute_path>/ThirdPartyLibraries` already present (typically after `INSTALL GEN`)
+- `<absolute_path>/ThirdPartyLibraries` already present
 - Scripts at `<absolute_path>/Common/Scripts/android_ndk-sdk`
-- **Java (JDK)** on `PATH` for `sdkmanager`
+- A **JDK 17+** (host JDK if suitable; otherwise Microsoft OpenJDK 17 is installed under `ThirdPartyLibraries/jdk`)
+
+Android SDK licenses are accepted **automatically** (non-interactive); the installer does not prompt.
 
 The installer runs the host-specific script:
 
@@ -189,7 +208,7 @@ install.bat INSTALL ANDROID_NDK-SDK C:\Projects\GENFrameWork
 ### Linux / WSL
 
 ```bash
-./install.bash INSTALL ANDROID_NDK-SDK /home/user/Projects/genframework
+./install.bash INSTALL ANDROID_NDK-SDK /home/[user]/Projects/genframework
 ```
 
 ---
@@ -229,10 +248,10 @@ Typical platforms include `INTEL32` / `INTEL64`. Android platforms are added whe
 Compile is called with **`DOCKER`** (one image/container path per platform — preferred for multiplatform builds):
 
 ```bash
-./install.bash COMPILE EXAMPLES   /home/user/Projects/genframework
-./install.bash COMPILE TESTS      /home/user/Projects/genframework
-./install.bash COMPILE UTILITIES  /home/user/Projects/genframework
-./install.bash COMPILE ALL        /home/user/Projects/genframework
+./install.bash COMPILE EXAMPLES   /home/[user]/Projects/genframework
+./install.bash COMPILE TESTS      /home/[user]/Projects/genframework
+./install.bash COMPILE UTILITIES  /home/[user]/Projects/genframework
+./install.bash COMPILE ALL        /home/[user]/Projects/genframework
 ```
 
 Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linux SDK/NDK is installed. The first run builds Docker images and can take a long time.
@@ -242,11 +261,12 @@ Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linu
 ## Suggested flow
 
 1. Decide the folder layout (GEN beside your projects; never put apps inside GEN).
-2. Install prerequisites for your host (Git, Python; plus VS 2022 on Windows, or Docker on Linux/WSL).
-3. `INSTALL GEN` into an absolute path.
-4. Optional: `INSTALL ANDROID_NDK-SDK` if you need Android builds on that same host.
+2. Install prerequisites for your host (Git, Python; plus VS 2022 on Windows, or Docker on Linux/WSL). A JDK 17+ is pulled automatically by the Android installer when missing.
+3. `INSTALL GEN` into an absolute path (clones repos and installs host Android SDK/NDK). Use `INSTALL GEN_NOTANDROID` to skip Android.
+4. Optional later: `INSTALL ANDROID_NDK-SDK` to refresh Android tools alone.
 5. `COMPILE EXAMPLES` (or `TESTS` / `UTILITIES` / `ALL`).
 6. Later: `UPDATE GEN` then compile again as needed.
+
 
 ---
 
@@ -262,8 +282,8 @@ install.bat COMPILE EXAMPLES C:\Projects\GENFrameWork
 
 ```bash
 # Linux / WSL
-./install.bash INSTALL GEN /home/user/Projects/genframework
-./install.bash UPDATE GEN /home/user/Projects/genframework
-./install.bash INSTALL ANDROID_NDK-SDK /home/user/Projects/genframework
-./install.bash COMPILE EXAMPLES /home/user/Projects/genframework
+./install.bash INSTALL GEN /home/[user]/Projects/genframework
+./install.bash UPDATE GEN /home/[user]/Projects/genframework
+./install.bash INSTALL ANDROID_NDK-SDK /home/[user]/Projects/genframework
+./install.bash COMPILE EXAMPLES /home/[user]/Projects/genframework
 ```
