@@ -32,16 +32,20 @@ if(GRP_FEATURE)
 
   endif()
 
-  # Always compile Linux GLES blitters with graphics (runtime falls back to X11/Wayland SHM if init fails).
-  if(LINUX_X11_FEATURE)
+  # Linux GLES blitters (skipped when GRP_DIRECTBUFFER_FEATURE forces X11/Wayland SHM only).
+  if(GEN_GRP_USE_OPENGL_ES)
 
-    list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_DIRECTORY_SOURCES_PLATFORMS_LINUX}/GRPLINUXBlitGLESX11.cpp")
+    if(LINUX_X11_FEATURE)
 
-  endif()
+      list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_DIRECTORY_SOURCES_PLATFORMS_LINUX}/GRPLINUXBlitGLESX11.cpp")
 
-  if(GEN_LINUX_WAYLAND_ACTIVE)
+    endif()
 
-    list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_DIRECTORY_SOURCES_PLATFORMS_LINUX}/GRPLINUXBlitGLESWayland.cpp")
+    if(GEN_LINUX_WAYLAND_ACTIVE)
+
+      list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_DIRECTORY_SOURCES_PLATFORMS_LINUX}/GRPLINUXBlitGLESWayland.cpp")
+
+    endif()
 
   endif()
 

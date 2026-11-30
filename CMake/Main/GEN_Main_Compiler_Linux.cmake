@@ -29,11 +29,13 @@ if(LINUX_WAYLAND_FEATURE)
 
     if(GEN_WAYLAND_CLIENT_FOUND AND GEN_WAYLAND_CURSOR_FOUND AND GEN_WAYLAND_PROTOCOLS_FOUND AND GEN_XKBCOMMON_FOUND AND GEN_WAYLAND_SCANNER)
 
-      # GLES blitter is always compiled with GRP_FEATURE on Linux, so Wayland needs wayland-egl.
+      # wl_shm / software present needs only wayland-client. wayland-egl is optional and
+      # only linked when GEN_GRP_USE_OPENGL_ES is later set (see GEN_Main_Libraries.cmake).
       pkg_check_modules(GEN_WAYLAND_EGL QUIET wayland-egl)
+      set(GEN_LINUX_WAYLAND_DEPS_FOUND TRUE)
 
-      if(GEN_WAYLAND_EGL_FOUND)
-        set(GEN_LINUX_WAYLAND_DEPS_FOUND TRUE)
+      if(NOT GEN_WAYLAND_EGL_FOUND)
+        message(STATUS "[ GEN Linux Wayland: wayland-egl not found — GLES Wayland blitter unavailable; SHM still OK ]")
       endif()
 
     endif()

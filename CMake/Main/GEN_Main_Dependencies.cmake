@@ -780,6 +780,8 @@ endif()
 # --------------------------------------------------------------------
 # Graphics 
 
+# Default until GRP_FEATURE configures the OpenGL ES / direct-buffer present path.
+set(GEN_GRP_USE_OPENGL_ES FALSE)
 
 if(GRP_2D_FEATURE)
 
@@ -906,67 +908,61 @@ if(GRP_FEATURE)
   endif()
 
 
-  # Windows GDI-only present path
+  # Present path: OpenGL ES by default, or direct buffer (no GLES) when opted in.
   # -------------------
-  # When ON (Windows only): defines GRP_WINDOWS_GDI_ACTIVE, does NOT define GRP_OPENGL_ACTIVE,
-  # and force-disables ANGLE so it is neither compiled nor linked. All GEN Windows screens use GDI.
-  # Default OFF — other apps keep the fat-binary try-GLES + GDI fallback behaviour.
-  # Takes precedence over GRP_OPENGL_FEATURE on Windows.
-  option(GRP_WINDOWS_GDI_FEATURE                                  "Windows graphics: force GDI only (no ANGLE/GLES)"         OFF )
+  # Default (GRP_DIRECTBUFFER_FEATURE OFF):
+  #   compile/link GLES (+ ANGLE on Windows). Runtime tries GLES first; on failure
+  #   falls back to GDI / X11 / Wayland SHM (desktop). Android uses GLES.
+  # GRP_DIRECTBUFFER_FEATURE ON:
+  #   no GRP_OPENGL_ACTIVE, no GLES/ANGLE/EGL compile or link.
+  #   Windows -> GDI; Linux -> X11 XPutImage / Wayland wl_shm;
+  #   Android -> ANativeWindow_lock / unlockAndPost (rarely used).
+  # GRP_OPENGL_FEATURE and GRP_WINDOWS_GDI_FEATURE are removed (use this option).
+  option(GRP_DIRECTBUFFER_FEATURE                                 "Graphics: force direct buffer (no ANGLE/GLES)"            OFF )
 
-  # OpenGL ES present path
-  # -------------------
-  # Windows / Linux: always compile GLES (+ ANGLE on Windows) into graphics apps (fat binary),
-  # unless GRP_WINDOWS_GDI_FEATURE is ON (Windows GDI-only).
-  # Runtime tries GLES first; if init fails the screen falls back to GDI / X11 / Wayland SHM.
-  # GRP_OPENGL_FEATURE = ON means GLES is REQUIRED (Create fails hard — no software fallback).
-  # Android: unchanged — GLES only when GRP_OPENGL_FEATURE is ON (always available on device).
-  option(GRP_OPENGL_FEATURE                                       "Graphics OpenGL ES required (OFF = try + software fallback)" OFF )
+  # Consumed by Sources / Libraries / SetDirectories to gate GLES compile and link.
+  set(GEN_GRP_USE_OPENGL_ES FALSE)
 
-  if(COMPILE_FOR_WINDOWS AND GRP_WINDOWS_GDI_FEATURE)
+  if((COMPILE_FOR_WINDOWS OR COMPILE_FOR_LINUX OR COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64) AND GRP_DIRECTBUFFER_FEATURE)
 
-    add_definitions(-DGRP_WINDOWS_GDI_ACTIVE)
+    add_definitions(-DGRP_DIRECTBUFFER_ACTIVE)
 
     # Sticky cache from a prior ANGLE configure must not leave the library in the link.
     set(THIRDPARTYLIBRARIES_ANGLE_FEATURE OFF CACHE BOOL "Angle OpenGL ES Library (Windows only)" FORCE)
 
-    message(STATUS "[ GEN Windows present and forced to GDI (ANGLE/GLES disabled)]")
-
-    if(GRP_OPENGL_FEATURE)
-      message(WARNING "[ GEN overrides GRP_OPENGL_FEATURE on Windows (GDI-only build)]")
+    if(COMPILE_FOR_WINDOWS)
+      message(STATUS "[ GEN present: direct buffer — Windows GDI (ANGLE/GLES disabled)]")
+    elseif(COMPILE_FOR_LINUX)
+      message(STATUS "[ GEN present: direct buffer — Linux X11/Wayland SHM (GLES/EGL disabled)]")
+    else()
+      message(STATUS "[ GEN present: direct buffer — Android ANativeWindow (GLES/EGL disabled)]")
     endif()
 
-  elseif(COMPILE_FOR_WINDOWS OR COMPILE_FOR_LINUX)
+  elseif(COMPILE_FOR_WINDOWS OR COMPILE_FOR_LINUX OR COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
+
+    set(GEN_GRP_USE_OPENGL_ES TRUE)
 
     add_definitions(-DGRP_OPENGL_ACTIVE)
     add_definitions(-DGRP_OPENGL_ES_ACTIVE)
     add_definitions(-DGRP_OPENGL_ES_VERSION=30)
-
-    if(GRP_OPENGL_FEATURE)
-
-      add_definitions(-DGRP_OPENGL_REQUIRED)
-
-    endif()
 
     if(COMPILE_FOR_WINDOWS)
 
       # ANGLE is Windows-only and only meaningful with OpenGL ES present.
       option(THIRDPARTYLIBRARIES_ANGLE_FEATURE                        "Angle OpenGL ES Library (Windows only)"                  ON )
 
-    endif()
+    else()
 
-  elseif(COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
-
-    if(GRP_OPENGL_FEATURE)
-
-      add_definitions(-DGRP_OPENGL_ACTIVE)
-      add_definitions(-DGRP_OPENGL_ES_ACTIVE)
-      add_definitions(-DGRP_OPENGL_ES_VERSION=30)
+      # Android / Linux never link the Windows ANGLE tree.
+      set(THIRDPARTYLIBRARIES_ANGLE_FEATURE OFF CACHE BOOL "Angle OpenGL ES Library (Windows only)" FORCE)
 
     endif()
 
-    # Android never links ANGLE.
-    set(THIRDPARTYLIBRARIES_ANGLE_FEATURE OFF CACHE BOOL "Angle OpenGL ES Library (Windows only)" FORCE)
+    if(COMPILE_FOR_WINDOWS OR COMPILE_FOR_LINUX)
+      message(STATUS "[ GEN present: OpenGL ES (software fallback if init fails)]")
+    else()
+      message(STATUS "[ GEN present: OpenGL ES (Android)]")
+    endif()
 
   else()
 
