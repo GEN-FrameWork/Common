@@ -18,8 +18,8 @@ if(GRP_FEATURE)
 
   endif()
 
-  # Windows GLES blitter (skipped when GRP_WINDOWS_GDI_FEATURE forces GDI-only).
-  if(NOT GRP_WINDOWS_GDI_FEATURE)
+  # Windows GLES blitter (skipped when GRP_DIRECTBUFFER_FEATURE forces GDI-only).
+  if(GEN_GRP_USE_OPENGL_ES)
 
     list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_DIRECTORY_SOURCES_PLATFORMS_WINDOWS}/GRPWINDOWSBlitGLES.cpp")
 

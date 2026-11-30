@@ -128,9 +128,9 @@ if(COMPILE_FOR_WINDOWS)
   endif()
 
 
-  if(GRP_FEATURE AND NOT GRP_WINDOWS_GDI_FEATURE)
+  if(GRP_FEATURE AND GEN_GRP_USE_OPENGL_ES)
 
-    # GLES/ANGLE present path libs (not needed for Windows GDI-only builds).
+    # GLES/ANGLE present path libs (not needed for Windows GDI / direct-buffer builds).
     list(APPEND GEN_SO_THIRDPARTY_LIBRARYS synchronization dxgi)
 
   endif()
@@ -232,14 +232,20 @@ if(COMPILE_FOR_LINUX)
       list(APPEND GEN_SO_THIRDPARTY_LIBRARYS wayland-client)
       list(APPEND GEN_SO_THIRDPARTY_LIBRARYS xkbcommon)
 
-      # GLES blitter always compiled with GRP_FEATURE on Linux.
-      list(APPEND GEN_SO_THIRDPARTY_LIBRARYS wayland-egl)
+      if(GEN_GRP_USE_OPENGL_ES)
+
+        list(APPEND GEN_SO_THIRDPARTY_LIBRARYS wayland-egl)
+
+      endif()
 
     endif()
 
-    # GLES present path is always compiled with GRP_FEATURE on Linux.
-    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS GLESv2)
-    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS EGL)
+    if(GEN_GRP_USE_OPENGL_ES)
+
+      list(APPEND GEN_SO_THIRDPARTY_LIBRARYS GLESv2)
+      list(APPEND GEN_SO_THIRDPARTY_LIBRARYS EGL)
+
+    endif()
 
   endif()
 
@@ -269,7 +275,7 @@ if(COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
   endif()
 
    
-  if(GRP_OPENGL_FEATURE)
+  if(GEN_GRP_USE_OPENGL_ES)
     
     list(APPEND GEN_SO_THIRDPARTY_LIBRARYS GLESv3)
     list(APPEND GEN_SO_THIRDPARTY_LIBRARYS EGL)
