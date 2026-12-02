@@ -901,6 +901,16 @@ if(GRP_FEATURE)
   endif()
 
 
+  if(GRP_VIDEO_FILE_MP4_FEATURE)
+
+    add_definitions(-DGRP_VIDEO_FILE_MP4_ACTIVE)
+
+    option(GRP_VIDEO_FILE_FEATURE                                 "Graphics Video File"                                     ON )
+    option(THIRDPARTYLIBRARIES_FFMPEG_FEATURE                     "FFmpeg multimedia library"                               ON )
+
+  endif()
+
+
   if(GRP_VIDEO_FILE_FEATURE)
   
     add_definitions(-DGRP_VIDEO_FILE_ACTIVE)
@@ -1767,8 +1777,44 @@ if(DIO_FEATURE)
   
   if(DIO_CAMERA_FEATURE)
 
-   option(XSCHEDULER_FEATURE                                      "XScheduler"                                              ON )  
-  
+    add_definitions(-DDIO_CAMERA_ACTIVE)
+
+    option(XTHREADCOLLECTED_FEATURE                               "Thread Collected"                                        ON )
+    option(DIO_CAMERA_USB_FEATURE                                 "Camera USB / webcam (Linux V4L2 / Windows MF)"           ON )
+    option(DIO_CAMERA_IP_FEATURE                                  "Camera IP MJPEG"                                         ON )
+
+    if(COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
+      option(DIO_CAMERA_ANDROID_FEATURE                           "Camera Android (Camera2 NDK)"                            ON )
+    endif()
+
+    if(COMPILE_FOR_LINUX_ARM_RPI OR COMPILE_FOR_LINUX_ARM_RPI_64)
+      option(DIO_CAMERA_RPI_FEATURE                               "Camera Raspberry Pi (LibCamera)"                         ON )
+    endif()
+
+    if(DIO_CAMERA_USB_FEATURE)
+      add_definitions(-DDIO_CAMERA_USB_ACTIVE)
+      message(STATUS "[ GEN Camera USB: Active ]")
+    endif()
+
+    if(DIO_CAMERA_IP_FEATURE)
+      add_definitions(-DDIO_CAMERA_IP_ACTIVE)
+      option(DIO_STREAMTCPIP_FEATURE                              "Stream TCPIP"                                            ON )
+      option(THIRDPARTYLIBRARIES_JPEGLIB_FEATURE                  "JPEGLIB Library"                                         ON )
+      message(STATUS "[ GEN Camera IP: Active ]")
+    endif()
+
+    if(DIO_CAMERA_ANDROID_FEATURE)
+      add_definitions(-DDIO_CAMERA_ANDROID_ACTIVE)
+      message(STATUS "[ GEN Camera Android: Active ]")
+    endif()
+
+    if(DIO_CAMERA_RPI_FEATURE)
+      add_definitions(-DDIO_CAMERA_RPI_ACTIVE)
+      message(STATUS "[ GEN Camera Raspberry Pi LibCamera: Active ]")
+    endif()
+
+    message(STATUS "[ GEN Camera: Active ]")
+
   endif()
 
 
@@ -2392,9 +2438,15 @@ if(GRP_2D_FEATURE)
 endif()
 
 
-if(GRP_BITMAP_FILE_JPG_FEATURE)
+if(GRP_BITMAP_FILE_JPG_FEATURE OR DIO_CAMERA_IP_FEATURE)
 
   option(THIRDPARTYLIBRARIES_JPEGLIB_FEATURE                      "JPEGLIB Library"                                         ON )
+
+endif()
+
+if(THIRDPARTYLIBRARIES_JPEGLIB_FEATURE)
+
+  add_definitions(-DTHIRDPARTYLIBRARIES_JPEGLIB_ACTIVE)
 
 endif()
 
@@ -2409,6 +2461,14 @@ endif()
 if(SND_FEATURE)  
 
   option(THIRDPARTYLIBRARIES_OPENAL_FEATURE                       "OpenAL Sound Library"                                    ON )    
+
+endif()
+
+
+if(THIRDPARTYLIBRARIES_FFMPEG_FEATURE)
+
+  add_definitions(-DTHIRDPARTYLIBRARIES_FFMPEG_ACTIVE)
+  # Paths resolved in GEN_Main_FFmpeg.cmake; sources added in GEN_Main_Sources_ThirdPartyLibraries.cmake.
 
 endif()
 

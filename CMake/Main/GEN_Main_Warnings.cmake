@@ -730,3 +730,58 @@ set( GEN_ThirdPartyLibraries_Warnings_CLANG_CL_SQLite
      -Wno-implicit-const-int-float-conversion                                          # warning: implicit conversion from 'i64' to 'double' changes value [-Wimplicit-const-int-float-conversion]
    )
 
+
+# --------------------------------------------------------------------
+# FFmpeg (libavutil / libavcodec / libavformat / libswscale / libswresample)
+#
+# Vendored C sources; clang-cl (Windows INTEL32/INTEL64) and GCC/Clang (Linux)
+# emit a large set of style/portability diagnostics that are intentional in
+# upstream FFmpeg. Suppress per-file via GEN_ThirdPartyLibraries_SuppressWarnings
+# (already wired from GEN_Main_Sources_ThirdPartyLibraries.cmake).
+
+set( GEN_ThirdPartyLibraries_Warnings_MSVC_FFmpeg
+     /wd4018                                                                           # warning C4018: signed/unsigned mismatch
+     /wd4244                                                                           # warning C4244: conversion, possible loss of data
+     /wd4267                                                                           # warning C4267: conversion from 'size_t', possible loss of data
+     /wd4305                                                                           # warning C4305: truncation from 'double' to 'float'
+     /wd4996                                                                           # warning C4996: deprecated POSIX names (tempnam/fdopen/close/...)
+   )
+
+set( GEN_ThirdPartyLibraries_Warnings_GCC_FFmpeg
+     -Wno-pointer-sign                                                                 # char* <-> uint8_t* / signed vs unsigned pointer conversions
+     -Wno-switch                                                                       # incomplete enum switches (codec_id / pix_fmt / sample_fmt tables)
+     -Wno-parentheses                                                                  # assignment used as condition (av_opt_next / av_dict_get loops)
+     -Wno-deprecated-declarations                                                      # POSIX names / ATOMIC_VAR_INIT style deprecations
+     -Wno-implicit-const-int-float-conversion                                          # INT64_MAX / UINT64_MAX used as AVOption double bounds
+     -Wno-shift-op-parentheses                                                         # intentional << / >> mixed with + without extra parens
+     -Wno-dangling-else                                                                # macro/if-else layout without braces
+   )
+
+set( GEN_ThirdPartyLibraries_Warnings_CLANG_FFmpeg
+     -Wno-pointer-sign
+     -Wno-switch
+     -Wno-parentheses
+     -Wno-deprecated-declarations
+     -Wno-deprecated-pragma                                                            # ATOMIC_VAR_INIT marked deprecated in Clang stdatomic.h
+     -Wno-implicit-const-int-float-conversion
+     -Wno-shift-op-parentheses
+     -Wno-dangling-else
+   )
+
+set( GEN_ThirdPartyLibraries_Warnings_CLANG_CL_FFmpeg
+     /wd4018                                                                           # warning C4018: signed/unsigned mismatch (MSVC-style under clang-cl)
+     /wd4244                                                                           # warning C4244: conversion, possible loss of data
+     /wd4267                                                                           # warning C4267: conversion from 'size_t', possible loss of data
+     /wd4305                                                                           # warning C4305: truncation from 'double' to 'float'
+     /wd4996                                                                           # warning C4996: deprecated POSIX names
+     -Wno-pointer-sign                                                                 # confirmed: base64.c / opt.c / mov.c / movenc.c (Windows INTEL32 clang-cl log)
+     -Wno-switch                                                                       # confirmed: channel_layout / hash / frame / opt / decode / encode / utils
+     -Wno-microsoft-enum-forward-reference                                             # confirmed: hwcontext_stub.c VkFormat forward enum
+     -Wno-parentheses                                                                  # confirmed: opt.c / slicethread.c / allformats.c / mux.c / movenc.c
+     -Wno-deprecated-declarations                                                      # confirmed: file_open.c / file.c / log.c / file.c (tempnam/fdopen/close/isatty)
+     -Wno-deprecated-pragma                                                            # confirmed: cpu.c / mem.c / allformats.c ATOMIC_VAR_INIT
+     -Wno-implicit-const-int-float-conversion                                          # confirmed: eval.c / cpu.c / options_table.h / demux.c / aviobuf
+     -Wno-shift-op-parentheses                                                         # confirmed: h264_cavlc / h264_mb / tx_template / mpegvideo_dec / mpeg4videodec / swscale
+     -Wno-dangling-else                                                                # confirmed: mpegvideo_dec.c / movenc.c / output.c
+   )
+
