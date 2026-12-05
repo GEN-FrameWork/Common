@@ -88,6 +88,25 @@ if(COMPILE_FOR_WINDOWS)
   endif()
 
 
+  if(DIO_CAMERA_FEATURE)
+
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS mfplat)
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS mfreadwrite)
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS mfuuid)
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS mf)
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS ole32)
+
+  endif()
+
+
+  if(DIO_MIC_FEATURE)
+
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS ole32)
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS uuid)
+
+  endif()
+
+
   if(DATABASES_SQL_MYSQL_FEATURE)    
 
     list(APPEND GEN_SO_THIRDPARTY_LIBRARYS libmysql.lib)
@@ -128,6 +147,14 @@ if(COMPILE_FOR_WINDOWS)
   endif()
 
 
+  if(THIRDPARTYLIBRARIES_FFMPEG_FEATURE)
+
+    # FFmpeg is compiled as GEN_TPL sources (no import libs). OS deps only.
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS bcrypt secur32 ws2_32)
+
+  endif()
+
+
   if(GRP_FEATURE AND GEN_GRP_USE_OPENGL_ES)
 
     # GLES/ANGLE present path libs (not needed for Windows GDI / direct-buffer builds).
@@ -160,6 +187,13 @@ if(COMPILE_FOR_LINUX)
   if(XSYSTEM_FEATURE)  
 
     list(APPEND GEN_SO_THIRDPARTY_LIBRARYS asound)    
+
+  endif()
+
+
+  if(DIO_MIC_FEATURE)
+
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS asound)
 
   endif()
 
@@ -257,6 +291,14 @@ if(COMPILE_FOR_LINUX)
   endif()
 
 
+  if(THIRDPARTYLIBRARIES_FFMPEG_FEATURE)
+
+    # FFmpeg is compiled as GEN_TPL sources (no .a packages).
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS m)
+
+  endif()
+
+
 endif()
 
 
@@ -281,7 +323,23 @@ if(COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
     list(APPEND GEN_SO_THIRDPARTY_LIBRARYS EGL)
 
   endif()
-    
+
+
+  if(DIO_CAMERA_FEATURE AND DIO_CAMERA_ANDROID_FEATURE)
+
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS camera2ndk)
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS mediandk)
+
+  endif()
+
+
+  if(DIO_MIC_FEATURE AND DIO_MIC_ANDROID_FEATURE)
+
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS aaudio)
+
+  endif()
+
+
 endif()
 
 

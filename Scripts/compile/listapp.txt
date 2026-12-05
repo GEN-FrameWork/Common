@@ -15,6 +15,7 @@
 "../../../Examples/Graphics/UI_Message"           "ui_message"                  "INTEL32 INTEL64 ARM64 RPI64 ANDROID32 ANDROID64"
 "../../../Examples/Graphics/UI_System"            "ui_system"                   "INTEL32 INTEL64 ARM64 RPI64 ANDROID32 ANDROID64"
 "../../../Examples/Graphics/UI_Console"           "ui_console"                  "INTEL32 INTEL64 ARM64 RPI64 ANDROID32 ANDROID64"
+"../../../Examples/Graphics/UI_Video"             "ui_video"                    "INTEL32 INTEL64 ARM64 RPI64 ANDROID32 ANDROID64"
 "../../../Examples/Graphics/StaticticsCharts"     "staticticscharts"            "INTEL32 INTEL64 ARM64 RPI64 ANDROID32 ANDROID64"
 "../../../Examples/Graphics/WindowChromes"        "windowchromes"               "INTEL32 INTEL64 ARM64 RPI64 ANDROID32 ANDROID64"
 "../../../Tests/DevTests_Console"                 "devtests_console"            "INTEL32 INTEL64 ARM64 RPI64"

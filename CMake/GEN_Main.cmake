@@ -34,6 +34,11 @@ include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_SetDirectories.cmake")
 
 
 # --------------------------------------------------------------------
+# FFmpeg: build from vendored sources into the app binary dir
+include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_FFmpeg.cmake")
+
+
+# --------------------------------------------------------------------
 # Set Enviroment
 include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_Environment.cmake")
 
