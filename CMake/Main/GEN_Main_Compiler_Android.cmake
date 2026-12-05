@@ -14,7 +14,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(GEN_ANDROID_NDK_ROOT "")
 
 set(CMAKE_SYSTEM_NAME Android)
-set(ANDROID_PLATFORM android-24)
+# AAudio capture (DIOANDROIDMic) is API 26+; building as android-24 makes those
+# symbols __INTRODUCED_IN(26) and hard errors when compiling the mic backend.
+set(ANDROID_PLATFORM android-26)
 set(ANDROID_STL c++_shared)
 
 
@@ -64,11 +66,21 @@ if(NOT DEFINED ANDROID_ABI OR "${ANDROID_ABI}" STREQUAL "")
 endif()
 
 if(NOT DEFINED ANDROID_PLATFORM OR "${ANDROID_PLATFORM}" STREQUAL "")
-  set(ANDROID_PLATFORM android-24)
+  set(ANDROID_PLATFORM android-26)
+else()
+  string(REGEX REPLACE "^android-" "" _GEN_ANDROID_COMPILER_API "${ANDROID_PLATFORM}")
+  if(_GEN_ANDROID_COMPILER_API MATCHES "^[0-9]+$" AND _GEN_ANDROID_COMPILER_API LESS 26)
+    set(ANDROID_PLATFORM android-26)
+    message(STATUS "[ GEN Android] Raised ANDROID_PLATFORM to ${ANDROID_PLATFORM} (AAudio / all apps)")
+  endif()
+  unset(_GEN_ANDROID_COMPILER_API)
 endif()
 
 if(NOT DEFINED GEN_ANDROID_MIN_SDK OR "${GEN_ANDROID_MIN_SDK}" STREQUAL "")
   string(REGEX REPLACE "^android-" "" GEN_ANDROID_MIN_SDK "${ANDROID_PLATFORM}")
+endif()
+if(GEN_ANDROID_MIN_SDK MATCHES "^[0-9]+$" AND GEN_ANDROID_MIN_SDK LESS 26)
+  set(GEN_ANDROID_MIN_SDK "26")
 endif()
 
 if(NOT DEFINED GEN_ANDROID_TARGET_SDK OR "${GEN_ANDROID_TARGET_SDK}" STREQUAL "")
