@@ -1818,6 +1818,26 @@ if(DIO_FEATURE)
   endif()
 
 
+  if(DIO_MIC_FEATURE)
+
+    add_definitions(-DDIO_MIC_ACTIVE)
+
+    option(XTHREADCOLLECTED_FEATURE                               "Thread Collected"                                        ON )
+
+    if(COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
+      option(DIO_MIC_ANDROID_FEATURE                              "Mic Android (AAudio NDK)"                                ON )
+    endif()
+
+    if(DIO_MIC_ANDROID_FEATURE)
+      add_definitions(-DDIO_MIC_ANDROID_ACTIVE)
+      message(STATUS "[ GEN Mic Android: Active ]")
+    endif()
+
+    message(STATUS "[ GEN Mic: Active ]")
+
+  endif()
+
+
   if(DIO_APPLICATIONUPDATE_FEATURE)
    
     option(XPROCESSMANAGER_FEATURE                                "Process Manager"                                         ON )
