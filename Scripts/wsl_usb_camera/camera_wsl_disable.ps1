@@ -66,7 +66,7 @@ foreach ($id in $targets) {
 Write-Host ""
 usbipd list
 Write-Host ""
-Write-Host "Camera returned to Windows (usable by Windows apps / UI_Video Win32)."
+Write-Host "Camera returned to Windows (usable by Windows apps / UI_CameraMonitor Win32)."
 if (-not $Unbind) {
   Write-Host "Still Shared: next enable only needs attach (or re-run camera_wsl_enable.ps1)."
 }
