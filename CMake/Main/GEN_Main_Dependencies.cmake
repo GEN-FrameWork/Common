@@ -1904,8 +1904,10 @@ endif()
 if(XSERIALIZABLE_BINARY_FEATURE)
 
   add_definitions(-DXSERIALIZABLE_BINARY_ACTIVE)
-  
+
   option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # Binary serialization encodes named fields with the XBER wire codec.
+  option(XBER_FEATURE                                             "XBER format"                                             ON )
   
 endif()
 
