@@ -1164,8 +1164,7 @@ if(DIO_FEATURE)
     add_definitions(-DDIO_COREPROTOCOL_ACTIVE)  
     option(HASH_CRC32_FEATURE                                     "Hash CRC32"                                              ON )
     option(XUUID_FEATURE                                          "UUID functions"                                          ON )
-    option(CIPHER_SYMMETRIC_AES_FEATURE                           "Cipher Symetric AES"                                     ON )
-    option(CIPHER_ASYMMETRIC_X25519_FEATURE                       "Cipher Asimetric ECDSA X25519"                           ON ) 
+    option(XSERIALIZABLE_FEATURE                                  "Serializable functions"                                  ON ) 
   
   endif() 
     
@@ -1901,6 +1900,14 @@ if(XBER_FEATURE)
 endif()
 
 
+#----------------------------------------------------------------------------------------------------------------------
+# XSERIALIZABLE formats: each format enables the shared XSERIALIZABLE_FEATURE core, then only its own wire dependency.
+#   Binary   -> XBER (ASN.1 BER/DER codec)
+#   MsgPack  -> none extra (codec is self-contained in XSerializationMethodMsgPack)
+#   JSON     -> XFILE_JSON
+#   XML      -> XFILE_XML
+#----------------------------------------------------------------------------------------------------------------------
+
 if(XSERIALIZABLE_BINARY_FEATURE)
 
   add_definitions(-DXSERIALIZABLE_BINARY_ACTIVE)
@@ -1908,6 +1915,23 @@ if(XSERIALIZABLE_BINARY_FEATURE)
   option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
   # Binary serialization encodes named fields with the XBER wire codec.
   option(XBER_FEATURE                                             "XBER format"                                             ON )
+  if(NOT XBER_FEATURE)
+    set(XBER_FEATURE ON CACHE BOOL "XBER format (required by XSERIALIZABLE_BINARY)" FORCE)
+  endif()
+  # XBER_ACTIVE may have been evaluated before Binary pulled XBER in; re-apply here.
+  if(XBER_FEATURE)
+    add_definitions(-DXBER_ACTIVE)
+  endif()
+  
+endif()
+
+
+if(XSERIALIZABLE_MSGPACK_FEATURE)
+
+  add_definitions(-DXSERIALIZABLE_MSGPACK_ACTIVE)
+
+  option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # MessagePack does not depend on XBER or XFILE_JSON.
   
 endif()
 
@@ -1917,7 +1941,26 @@ if(XSERIALIZABLE_JSON_FEATURE)
   add_definitions(-DXSERIALIZABLE_JSON_ACTIVE)
   
   option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # JSON serialization is built on XFILEJSON.
+  option(XFILE_JSON_FEATURE                                       "XFile JSON format"                                       ON )
+  if(NOT XFILE_JSON_FEATURE)
+    set(XFILE_JSON_FEATURE ON CACHE BOOL "XFile JSON format (required by XSERIALIZABLE_JSON)" FORCE)
+  endif()
   
+endif()
+
+
+if(XSERIALIZABLE_XML_FEATURE)
+
+  add_definitions(-DXSERIALIZABLE_XML_ACTIVE)
+
+  option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # XML serialization is built on XFILEXML.
+  option(XFILE_XML_FEATURE                                        "XFile XML format"                                        ON )
+  if(NOT XFILE_XML_FEATURE)
+    set(XFILE_XML_FEATURE ON CACHE BOOL "XFile XML format (required by XSERIALIZABLE_XML)" FORCE)
+  endif()
+
 endif()
 
 

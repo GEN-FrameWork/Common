@@ -17,8 +17,9 @@ if(COMPILE_FOR_WINDOWS)
 
     # Console CRT entry (wmain). Clear WIN32_EXECUTABLE so CMake/Ninja do not keep a
     # conflicting default /subsystem:console alongside an explicit WINDOWS flag.
+    # UNICODE builds use wmain; MSVC defaults to mainCRTStartup unless ENTRY is set.
     set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE FALSE)
-    target_link_options(${CMAKE_PROJECT_NAME} PRIVATE "/SUBSYSTEM:CONSOLE")
+    target_link_options(${CMAKE_PROJECT_NAME} PRIVATE "/SUBSYSTEM:CONSOLE" "/ENTRY:wmainCRTStartup")
 
   else()
 
