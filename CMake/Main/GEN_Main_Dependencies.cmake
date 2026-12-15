@@ -1159,12 +1159,26 @@ if(DIO_FEATURE)
   endif() 
   
   
+  if(DIO_COREPROTOCOL_FILETRANSFER_FEATURE)
+
+    option(DIO_COREPROTOCOL_FEATURE                               "Data Input/Output Protocol"                              ON )
+
+  endif()
+
+
   if(DIO_COREPROTOCOL_FEATURE)  
   
     add_definitions(-DDIO_COREPROTOCOL_ACTIVE)  
     option(HASH_CRC32_FEATURE                                     "Hash CRC32"                                              ON )
     option(XUUID_FEATURE                                          "UUID functions"                                          ON )
     option(XSERIALIZABLE_FEATURE                                  "Serializable functions"                                  ON ) 
+
+    if(DIO_COREPROTOCOL_FILETRANSFER_FEATURE)
+
+      add_definitions(-DDIO_COREPROTOCOL_FILETRANSFER_ACTIVE)
+      option(HASH_CRC32_FEATURE                                   "Hash CRC32"                                              ON )
+
+    endif()
   
   endif() 
     
