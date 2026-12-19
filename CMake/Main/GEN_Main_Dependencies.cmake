@@ -1235,6 +1235,19 @@ if(DIO_FEATURE)
     option(HASH_FEATURE                                           "Hash"                                                    ON )
     option(CIPHER_SYMMETRIC_FEATURE                               "Cipher Symetric"                                         ON )
   
+  endif()
+
+
+  if(DIO_STREAMWEBSOCKET_FEATURE)
+
+    add_definitions(-DDIO_STREAMWEBSOCKET_ACTIVE)
+
+    option(DIO_STREAM_FEATURE                                     "Stream"                                                  ON )
+    option(DIO_STREAMTCPIP_FEATURE                                "Stream TCPIP"                                            ON )
+    option(DIO_WEBCLIENT_FEATURE                                  "Web Client"                                              ON )
+    option(HASH_FEATURE                                           "Hash"                                                    ON )
+    option(HASH_SHA1_FEATURE                                      "Hash SHA1"                                               ON )
+
   endif() 
   
   
@@ -1517,7 +1530,8 @@ if(DIO_FEATURE)
      DIO_STREAMBLUETOOTH_FEATURE    OR  
      DIO_STREAMBLUETOOTHLE_FEATURE  OR  
      DIO_STREAMSPI_FEATURE          OR  
-     DIO_STREAMI2C_FEATURE) 
+     DIO_STREAMI2C_FEATURE          OR
+     DIO_STREAMWEBSOCKET_FEATURE) 
   
   
     option(DIO_STREAM_FEATURE                                     "Stream"                                                  ON )
