@@ -1967,6 +1967,20 @@ if(XSERIALIZABLE_BINARY_FEATURE)
 endif()
 
 
+# XBER resolves object identifiers through XASN1, including when Binary serialization
+# enables XBER after the XASN1 block above.
+if(XBER_FEATURE)
+
+  option(XASN1_FEATURE                                          "ASN.1 functions"                                         ON )
+  if(NOT XASN1_FEATURE)
+    set(XASN1_FEATURE ON CACHE BOOL "ASN.1 functions (required by XBER)" FORCE)
+  endif()
+
+  add_definitions(-DXASN1_ACTIVE)
+
+endif()
+
+
 if(XSERIALIZABLE_MSGPACK_FEATURE)
 
   add_definitions(-DXSERIALIZABLE_MSGPACK_ACTIVE)
