@@ -1159,13 +1159,39 @@ if(DIO_FEATURE)
   endif() 
   
   
+  if(DIO_COREPROTOCOL_FILETRANSFER_FEATURE)
+
+    option(DIO_COREPROTOCOL_FEATURE                               "Data Input/Output Protocol"                              ON )
+
+  endif()
+
+
+  if(DIO_COREPROTOCOL_MEDIAFRAME_FEATURE)
+
+    option(DIO_COREPROTOCOL_FEATURE                               "Data Input/Output Protocol"                              ON )
+
+  endif()
+
+
   if(DIO_COREPROTOCOL_FEATURE)  
   
     add_definitions(-DDIO_COREPROTOCOL_ACTIVE)  
     option(HASH_CRC32_FEATURE                                     "Hash CRC32"                                              ON )
     option(XUUID_FEATURE                                          "UUID functions"                                          ON )
-    option(CIPHER_SYMMETRIC_AES_FEATURE                           "Cipher Symetric AES"                                     ON )
-    option(CIPHER_ASYMMETRIC_X25519_FEATURE                       "Cipher Asimetric ECDSA X25519"                           ON ) 
+    option(XSERIALIZABLE_FEATURE                                  "Serializable functions"                                  ON ) 
+
+    if(DIO_COREPROTOCOL_FILETRANSFER_FEATURE)
+
+      add_definitions(-DDIO_COREPROTOCOL_FILETRANSFER_ACTIVE)
+      option(HASH_CRC32_FEATURE                                   "Hash CRC32"                                              ON )
+
+    endif()
+
+    if(DIO_COREPROTOCOL_MEDIAFRAME_FEATURE)
+
+      add_definitions(-DDIO_COREPROTOCOL_MEDIAFRAME_ACTIVE)
+
+    endif()
   
   endif() 
     
@@ -1209,6 +1235,19 @@ if(DIO_FEATURE)
     option(HASH_FEATURE                                           "Hash"                                                    ON )
     option(CIPHER_SYMMETRIC_FEATURE                               "Cipher Symetric"                                         ON )
   
+  endif()
+
+
+  if(DIO_STREAMWEBSOCKET_FEATURE)
+
+    add_definitions(-DDIO_STREAMWEBSOCKET_ACTIVE)
+
+    option(DIO_STREAM_FEATURE                                     "Stream"                                                  ON )
+    option(DIO_STREAMTCPIP_FEATURE                                "Stream TCPIP"                                            ON )
+    option(DIO_WEBCLIENT_FEATURE                                  "Web Client"                                              ON )
+    option(HASH_FEATURE                                           "Hash"                                                    ON )
+    option(HASH_SHA1_FEATURE                                      "Hash SHA1"                                               ON )
+
   endif() 
   
   
@@ -1447,6 +1486,10 @@ if(DIO_FEATURE)
     option(CIPHER_ASYMMETRIC_ED25519_FEATURE                      "Cipher Asimetric Ed25519"                                ON )
     option(CIPHER_ASYMMETRIC_MLKEM768_FEATURE                     "Cipher Asimetric ML-KEM-768"                             ON )
     option(CIPHER_ASYMMETRIC_MLKEM1024_FEATURE                    "Cipher Asimetric ML-KEM-1024"                            ON )
+    option(CIPHER_ASYMMETRIC_MLDSA44_FEATURE                      "Cipher Asimetric ML-DSA-44"                              ON )
+    option(CIPHER_ASYMMETRIC_MLDSA65_FEATURE                      "Cipher Asimetric ML-DSA-65"                              ON )
+    option(CIPHER_ASYMMETRIC_MLDSA87_FEATURE                      "Cipher Asimetric ML-DSA-87"                              ON )
+    option(CIPHER_ASYMMETRIC_SLHDSA_FEATURE                       "Cipher Asimetric SLH-DSA-SHA2-128s"                      ON )
     option(CIPHER_ASYMMETRIC_X25519_FEATURE                       "Cipher Asimetric ECDSA X25519"                           ON )
     option(XASN1_FEATURE                                          "ASN.1 functions"                                         ON )
     option(XFILE_TXT_FEATURE                                      "XFile Text format"                                       ON )
@@ -1487,7 +1530,8 @@ if(DIO_FEATURE)
      DIO_STREAMBLUETOOTH_FEATURE    OR  
      DIO_STREAMBLUETOOTHLE_FEATURE  OR  
      DIO_STREAMSPI_FEATURE          OR  
-     DIO_STREAMI2C_FEATURE) 
+     DIO_STREAMI2C_FEATURE          OR
+     DIO_STREAMWEBSOCKET_FEATURE) 
   
   
     option(DIO_STREAM_FEATURE                                     "Stream"                                                  ON )
@@ -1782,6 +1826,7 @@ if(DIO_FEATURE)
     option(XTHREADCOLLECTED_FEATURE                               "Thread Collected"                                        ON )
     option(DIO_CAMERA_USB_FEATURE                                 "Camera USB / webcam (Linux V4L2 / Windows MF)"           ON )
     option(DIO_CAMERA_IP_FEATURE                                  "Camera IP MJPEG"                                         ON )
+    option(DIO_CAMERA_MOTIONDETECT_FEATURE                        "Camera motion detect (decoupled analyzer)"               ON )
 
     if(COMPILE_FOR_ANDROID32 OR COMPILE_FOR_ANDROID64)
       option(DIO_CAMERA_ANDROID_FEATURE                           "Camera Android (Camera2 NDK)"                            ON )
@@ -1811,6 +1856,11 @@ if(DIO_FEATURE)
     if(DIO_CAMERA_RPI_FEATURE)
       add_definitions(-DDIO_CAMERA_RPI_ACTIVE)
       message(STATUS "[ GEN Camera Raspberry Pi LibCamera: Active ]")
+    endif()
+
+    if(DIO_CAMERA_MOTIONDETECT_FEATURE)
+      add_definitions(-DDIO_CAMERA_MOTIONDETECT_ACTIVE)
+      message(STATUS "[ GEN Camera Motion Detect: Active ]")
     endif()
 
     message(STATUS "[ GEN Camera: Active ]")
@@ -1891,11 +1941,52 @@ if(XBER_FEATURE)
 endif()
 
 
+#----------------------------------------------------------------------------------------------------------------------
+# XSERIALIZABLE formats: each format enables the shared XSERIALIZABLE_FEATURE core, then only its own wire dependency.
+#   Binary   -> XBER (ASN.1 BER/DER codec)
+#   MsgPack  -> none extra (codec is self-contained in XSerializationMethodMsgPack)
+#   JSON     -> XFILE_JSON
+#   XML      -> XFILE_XML
+#----------------------------------------------------------------------------------------------------------------------
+
 if(XSERIALIZABLE_BINARY_FEATURE)
 
   add_definitions(-DXSERIALIZABLE_BINARY_ACTIVE)
-  
+
   option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # Binary serialization encodes named fields with the XBER wire codec.
+  option(XBER_FEATURE                                             "XBER format"                                             ON )
+  if(NOT XBER_FEATURE)
+    set(XBER_FEATURE ON CACHE BOOL "XBER format (required by XSERIALIZABLE_BINARY)" FORCE)
+  endif()
+  # XBER_ACTIVE may have been evaluated before Binary pulled XBER in; re-apply here.
+  if(XBER_FEATURE)
+    add_definitions(-DXBER_ACTIVE)
+  endif()
+  
+endif()
+
+
+# XBER resolves object identifiers through XASN1, including when Binary serialization
+# enables XBER after the XASN1 block above.
+if(XBER_FEATURE)
+
+  option(XASN1_FEATURE                                          "ASN.1 functions"                                         ON )
+  if(NOT XASN1_FEATURE)
+    set(XASN1_FEATURE ON CACHE BOOL "ASN.1 functions (required by XBER)" FORCE)
+  endif()
+
+  add_definitions(-DXASN1_ACTIVE)
+
+endif()
+
+
+if(XSERIALIZABLE_MSGPACK_FEATURE)
+
+  add_definitions(-DXSERIALIZABLE_MSGPACK_ACTIVE)
+
+  option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # MessagePack does not depend on XBER or XFILE_JSON.
   
 endif()
 
@@ -1905,7 +1996,26 @@ if(XSERIALIZABLE_JSON_FEATURE)
   add_definitions(-DXSERIALIZABLE_JSON_ACTIVE)
   
   option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # JSON serialization is built on XFILEJSON.
+  option(XFILE_JSON_FEATURE                                       "XFile JSON format"                                       ON )
+  if(NOT XFILE_JSON_FEATURE)
+    set(XFILE_JSON_FEATURE ON CACHE BOOL "XFile JSON format (required by XSERIALIZABLE_JSON)" FORCE)
+  endif()
   
+endif()
+
+
+if(XSERIALIZABLE_XML_FEATURE)
+
+  add_definitions(-DXSERIALIZABLE_XML_ACTIVE)
+
+  option(XSERIALIZABLE_FEATURE                                    "Serializable functions"                                  ON )
+  # XML serialization is built on XFILEXML.
+  option(XFILE_XML_FEATURE                                        "XFile XML format"                                        ON )
+  if(NOT XFILE_XML_FEATURE)
+    set(XFILE_XML_FEATURE ON CACHE BOOL "XFile XML format (required by XSERIALIZABLE_XML)" FORCE)
+  endif()
+
 endif()
 
 
@@ -2367,6 +2477,30 @@ if(CIPHER_ASYMMETRIC_FEATURE)
 
   endif()
 
+  if(CIPHER_ASYMMETRIC_MLDSA44_FEATURE)
+
+    add_definitions(-DCIPHER_ASYMMETRIC_MLDSA44_ACTIVE)
+
+  endif()
+
+  if(CIPHER_ASYMMETRIC_MLDSA65_FEATURE)
+
+    add_definitions(-DCIPHER_ASYMMETRIC_MLDSA65_ACTIVE)
+
+  endif()
+
+  if(CIPHER_ASYMMETRIC_MLDSA87_FEATURE)
+
+    add_definitions(-DCIPHER_ASYMMETRIC_MLDSA87_ACTIVE)
+
+  endif()
+
+  if(CIPHER_ASYMMETRIC_SLHDSA_FEATURE)
+
+    add_definitions(-DCIPHER_ASYMMETRIC_SLHDSA_ACTIVE)
+
+  endif()
+
   if(CIPHER_ASYMMETRIC_X25519_FEATURE)
 
     add_definitions(-DCIPHER_ASYMMETRIC_X25519_ACTIVE)
@@ -2377,7 +2511,9 @@ if(CIPHER_ASYMMETRIC_FEATURE)
   # facilities.  Their common dependencies must therefore remain available
   # when RSA is disabled but another asymmetric provider is selected.
   if(CIPHER_ASYMMETRIC_ED25519_FEATURE OR CIPHER_ASYMMETRIC_MLKEM768_FEATURE OR
-     CIPHER_ASYMMETRIC_MLKEM1024_FEATURE OR CIPHER_ASYMMETRIC_X25519_FEATURE OR CIPHER_ASYMMETRIC_RSA_FEATURE)
+     CIPHER_ASYMMETRIC_MLKEM1024_FEATURE OR CIPHER_ASYMMETRIC_MLDSA44_FEATURE OR
+     CIPHER_ASYMMETRIC_MLDSA65_FEATURE OR CIPHER_ASYMMETRIC_MLDSA87_FEATURE OR
+     CIPHER_ASYMMETRIC_SLHDSA_FEATURE OR CIPHER_ASYMMETRIC_X25519_FEATURE OR CIPHER_ASYMMETRIC_RSA_FEATURE)
 
     option(HASH_FEATURE                                           "Hash"                                                    ON )
     option(HASH_SHA1_FEATURE                                      "Hash SHA1"                                               ON )
