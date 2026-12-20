@@ -292,6 +292,13 @@ if(COMPILE_FOR_LINUX)
   endif()
 
 
+  if(DIO_NOTIFICATIONS_MANAGER_FEATURE AND NOT LINUX_DIO_DBUS_FEATURE)
+
+    list(APPEND GEN_SO_THIRDPARTY_LIBRARYS dbus-1)
+
+  endif()
+
+
   if(THIRDPARTYLIBRARIES_FFMPEG_FEATURE)
 
     # FFmpeg is compiled as GEN_TPL sources (no .a packages).
