@@ -2586,9 +2586,6 @@ endif()
 # ThirdPartyLibraries
 
 
-if(GOOGLETEST_FEATURE)
-
-  add_definitions(-DGOOGLETEST_ACTIVE)  
 if(GRP_2D_FEATURE)
 
   option(THIRDPARTYLIBRARIES_AGG_FEATURE                          "AGG Anti-Grain Geometry Graphics 2D library"             ON )
@@ -2634,14 +2631,6 @@ endif()
 
 if(SCRIPT_JAVASCRIPT_FEATURE)
 
-endif()
-
-
-if(GOOGLETEST_EXECFORDISCOVER_FEATURE)
-
-  add_definitions(-DGOOGLETEST_EXECFORDISCOVER_ACTIVE)  
-
-endif()
   option(THIRDPARTYLIBRARIES_DUKETAPE_FEATURE                     "DukeTape JavaScript Library"                             ON )
 
 endif()
@@ -2650,5 +2639,19 @@ endif()
 if(SCRIPT_LUA_FEATURE)
 
   option(THIRDPARTYLIBRARIES_LUA_SCRIPT_FEATURE                   "Lua Script Library"                                      ON )
+
+endif()
+
+
+if(GOOGLETEST_FEATURE)
+
+  add_definitions(-DGOOGLETEST_ACTIVE)
+
+endif()
+
+
+if(GOOGLETEST_EXECFORDISCOVER_FEATURE)
+
+  add_definitions(-DGOOGLETEST_EXECFORDISCOVER_ACTIVE)
 
 endif()
