@@ -361,9 +361,25 @@ if(NOT DEFINED _GEN_ANDROID_BUILD_PACKAGE_FUNCTIONS_DEFINED)
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.INTERNET\" />\n")
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n")
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\" />\n")
+      file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\" />\n")
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.CHANGE_WIFI_MULTICAST_STATE\" />\n")
+      if(DIO_STREAMWIFI_FEATURE OR DIO_WIFIMANAGERMODE_FEATURE)
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\n")
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\" />\n")
+      endif()
       if(GEN_ANDROID_TARGET_SDK_CLEAN GREATER_EQUAL 33)
         file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.NEARBY_WIFI_DEVICES\" android:usesPermissionFlags=\"neverForLocation\" />\n")
+      endif()
+      if(DIO_STREAMBLUETOOTH_FEATURE OR DIO_STREAMBLUETOOTHLE_FEATURE)
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.BLUETOOTH\" android:maxSdkVersion=\"30\" />\n")
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.BLUETOOTH_ADMIN\" android:maxSdkVersion=\"30\" />\n")
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.BLUETOOTH_SCAN\" android:usesPermissionFlags=\"neverForLocation\" />\n")
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.BLUETOOTH_CONNECT\" />\n")
+        if(NOT (DIO_STREAMWIFI_FEATURE OR DIO_WIFIMANAGERMODE_FEATURE))
+          file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" android:maxSdkVersion=\"30\" />\n")
+        endif()
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-feature android:name=\"android.hardware.bluetooth\" android:required=\"false\" />\n")
+        file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    <uses-feature android:name=\"android.hardware.bluetooth_le\" android:required=\"false\" />\n")
       endif()
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "\n")
 
@@ -385,6 +401,32 @@ if(NOT DEFINED _GEN_ANDROID_BUILD_PACKAGE_FUNCTIONS_DEFINED)
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "        </activity>\n")
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "    </application>\n")
       file(APPEND "${_GEN_ANDROID_MANIFEST_PATH}" "</manifest>\n")
+    endif()
+
+    if(DIO_STREAMBLUETOOTH_FEATURE OR DIO_STREAMBLUETOOTHLE_FEATURE)
+      file(READ "${_GEN_ANDROID_MANIFEST_PATH}" _GEN_ANDROID_MANIFEST_CONTENT)
+      if(NOT _GEN_ANDROID_MANIFEST_CONTENT MATCHES "android.permission.BLUETOOTH_CONNECT")
+        set(_GEN_ANDROID_BT_PERMISSIONS "    <uses-permission android:name=\"android.permission.BLUETOOTH\" android:maxSdkVersion=\"30\" />\n    <uses-permission android:name=\"android.permission.BLUETOOTH_ADMIN\" android:maxSdkVersion=\"30\" />\n    <uses-permission android:name=\"android.permission.BLUETOOTH_SCAN\" android:usesPermissionFlags=\"neverForLocation\" />\n    <uses-permission android:name=\"android.permission.BLUETOOTH_CONNECT\" />\n")
+        if(DIO_STREAMBLUETOOTH_FEATURE OR DIO_STREAMBLUETOOTHLE_FEATURE)
+          string(APPEND _GEN_ANDROID_BT_PERMISSIONS "    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" android:maxSdkVersion=\"30\" />\n")
+        endif()
+        string(APPEND _GEN_ANDROID_BT_PERMISSIONS "    <uses-feature android:name=\"android.hardware.bluetooth\" android:required=\"false\" />\n    <uses-feature android:name=\"android.hardware.bluetooth_le\" android:required=\"false\" />\n\n    <application")
+        string(REPLACE "<application" "${_GEN_ANDROID_BT_PERMISSIONS}" _GEN_ANDROID_MANIFEST_CONTENT "${_GEN_ANDROID_MANIFEST_CONTENT}")
+        file(WRITE "${_GEN_ANDROID_MANIFEST_PATH}" "${_GEN_ANDROID_MANIFEST_CONTENT}")
+      endif()
+    endif()
+
+    if(DIO_STREAMWIFI_FEATURE OR DIO_WIFIMANAGERMODE_FEATURE)
+      file(READ "${_GEN_ANDROID_MANIFEST_PATH}" _GEN_ANDROID_MANIFEST_CONTENT)
+      if(NOT _GEN_ANDROID_MANIFEST_CONTENT MATCHES "android.permission.CHANGE_WIFI_STATE")
+        set(_GEN_ANDROID_WIFI_PERMISSIONS "    <uses-permission android:name=\"android.permission.CHANGE_WIFI_STATE\" />\n    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\n    <uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\" />\n\n    <application")
+        string(REPLACE "<application" "${_GEN_ANDROID_WIFI_PERMISSIONS}" _GEN_ANDROID_MANIFEST_CONTENT "${_GEN_ANDROID_MANIFEST_CONTENT}")
+        file(WRITE "${_GEN_ANDROID_MANIFEST_PATH}" "${_GEN_ANDROID_MANIFEST_CONTENT}")
+      elseif(NOT _GEN_ANDROID_MANIFEST_CONTENT MATCHES "android.permission.CHANGE_NETWORK_STATE")
+        set(_GEN_ANDROID_WIFI_PERMISSIONS "    <uses-permission android:name=\"android.permission.CHANGE_NETWORK_STATE\" />\n\n    <application")
+        string(REPLACE "<application" "${_GEN_ANDROID_WIFI_PERMISSIONS}" _GEN_ANDROID_MANIFEST_CONTENT "${_GEN_ANDROID_MANIFEST_CONTENT}")
+        file(WRITE "${_GEN_ANDROID_MANIFEST_PATH}" "${_GEN_ANDROID_MANIFEST_CONTENT}")
+      endif()
     endif()
 
     file(COPY "${_GEN_ANDROID_SHARED_LIBRARY}" DESTINATION "${_GEN_ANDROID_LIB_DIR}")
@@ -483,6 +525,120 @@ if(NOT DEFINED _GEN_ANDROID_BUILD_PACKAGE_FUNCTIONS_DEFINED)
     set(_GEN_ANDROID_ALIGNED_APK   "${_GEN_ANDROID_OUTPUT_DIR}/${GEN_ANDROID_PROJECT_NAME_CLEAN}-aligned.apk")
     set(_GEN_ANDROID_FINAL_APK     "${_GEN_ANDROID_OUTPUT_DIR}/${GEN_ANDROID_PROJECT_NAME_CLEAN}.apk")
 
+    if(DIO_STREAMBLUETOOTH_FEATURE OR DIO_STREAMBLUETOOTHLE_FEATURE OR DIO_STREAMWIFI_FEATURE OR DIO_WIFIMANAGERMODE_FEATURE)
+      set(_GEN_ANDROID_BT_JAVA_DIR "${_GEN_ANDROID_FRAMEWORK_ROOT}/GEN/Platforms/Android/Java/com/gen/bluetooth")
+      set(_GEN_ANDROID_WIFI_JAVA_DIR "${_GEN_ANDROID_FRAMEWORK_ROOT}/GEN/Platforms/Android/Java/com/gen/wifi")
+      set(_GEN_ANDROID_BT_JAVAC "")
+      set(_GEN_ANDROID_BT_D8 "")
+      set(_GEN_ANDROID_BT_CLASSES "${_GEN_ANDROID_WORK_DIR}/bt_classes")
+      set(_GEN_ANDROID_BT_DEX "${_GEN_ANDROID_PACKAGE_DIR}/classes.dex")
+
+      set(_GEN_ANDROID_BT_JAVA_SOURCES "")
+      if(DIO_STREAMBLUETOOTH_FEATURE OR DIO_STREAMBLUETOOTHLE_FEATURE)
+        file(GLOB _GEN_ANDROID_BT_JAVA_SOURCES "${_GEN_ANDROID_BT_JAVA_DIR}/*.java")
+        if(NOT _GEN_ANDROID_BT_JAVA_SOURCES)
+          _gen_android_fail("Bluetooth Java sources were not found:\n  ${_GEN_ANDROID_BT_JAVA_DIR}")
+        endif()
+      endif()
+      if(DIO_STREAMWIFI_FEATURE OR DIO_WIFIMANAGERMODE_FEATURE)
+        file(GLOB _GEN_ANDROID_WIFI_JAVA_SOURCES "${_GEN_ANDROID_WIFI_JAVA_DIR}/*.java")
+        if(NOT _GEN_ANDROID_WIFI_JAVA_SOURCES)
+          _gen_android_fail("Wifi Java sources were not found:\n  ${_GEN_ANDROID_WIFI_JAVA_DIR}")
+        endif()
+        list(APPEND _GEN_ANDROID_BT_JAVA_SOURCES ${_GEN_ANDROID_WIFI_JAVA_SOURCES})
+      endif()
+
+      if(NOT "${GEN_ANDROID_JAVA_HOME_CLEAN}" STREQUAL "")
+        if(EXISTS "${GEN_ANDROID_JAVA_HOME_CLEAN}/bin/javac.exe")
+          set(_GEN_ANDROID_BT_JAVAC "${GEN_ANDROID_JAVA_HOME_CLEAN}/bin/javac.exe")
+        elseif(EXISTS "${GEN_ANDROID_JAVA_HOME_CLEAN}/bin/javac")
+          set(_GEN_ANDROID_BT_JAVAC "${GEN_ANDROID_JAVA_HOME_CLEAN}/bin/javac")
+        endif()
+      endif()
+
+      if(_GEN_ANDROID_BT_JAVAC STREQUAL "")
+        find_program(_GEN_ANDROID_BT_JAVAC NAMES javac javac.exe)
+      endif()
+
+      if(_GEN_ANDROID_BT_JAVAC STREQUAL "" OR _GEN_ANDROID_BT_JAVAC STREQUAL "_GEN_ANDROID_BT_JAVAC-NOTFOUND")
+        if(DEFINED ENV{JAVA_HOME})
+          if(EXISTS "$ENV{JAVA_HOME}/bin/javac.exe")
+            set(_GEN_ANDROID_BT_JAVAC "$ENV{JAVA_HOME}/bin/javac.exe")
+          elseif(EXISTS "$ENV{JAVA_HOME}/bin/javac")
+            set(_GEN_ANDROID_BT_JAVAC "$ENV{JAVA_HOME}/bin/javac")
+          endif()
+        endif()
+      endif()
+
+      if(_GEN_ANDROID_BT_JAVAC STREQUAL "" OR _GEN_ANDROID_BT_JAVAC STREQUAL "_GEN_ANDROID_BT_JAVAC-NOTFOUND")
+        file(GLOB _GEN_ANDROID_BT_JAVAC_CANDIDATES
+          "C:/Program Files/Microsoft/jdk-*/bin/javac.exe"
+          "C:/Program Files/Java/jdk*/bin/javac.exe"
+          "C:/Program Files/Android/Android Studio/jbr/bin/javac.exe"
+          "/usr/lib/jvm/*/bin/javac"
+          "/usr/lib/jvm/default-java/bin/javac")
+        if(_GEN_ANDROID_BT_JAVAC_CANDIDATES)
+          list(SORT _GEN_ANDROID_BT_JAVAC_CANDIDATES COMPARE NATURAL ORDER DESCENDING)
+          list(GET _GEN_ANDROID_BT_JAVAC_CANDIDATES 0 _GEN_ANDROID_BT_JAVAC)
+        endif()
+      endif()
+
+      if(_GEN_ANDROID_BT_JAVAC STREQUAL "" OR _GEN_ANDROID_BT_JAVAC STREQUAL "_GEN_ANDROID_BT_JAVAC-NOTFOUND")
+        _gen_android_fail("javac was not found; Bluetooth needs the Java callback classes")
+      endif()
+
+      get_filename_component(_GEN_ANDROID_BT_BUILD_TOOLS "${_GEN_ANDROID_AAPT}" DIRECTORY)
+      if(EXISTS "${_GEN_ANDROID_BT_BUILD_TOOLS}/d8.bat")
+        set(_GEN_ANDROID_BT_D8 "${_GEN_ANDROID_BT_BUILD_TOOLS}/d8.bat")
+      elseif(EXISTS "${_GEN_ANDROID_BT_BUILD_TOOLS}/d8")
+        set(_GEN_ANDROID_BT_D8 "${_GEN_ANDROID_BT_BUILD_TOOLS}/d8")
+      endif()
+
+      if(_GEN_ANDROID_BT_D8 STREQUAL "")
+        _gen_android_fail("d8 was not found inside: ${_GEN_ANDROID_BT_BUILD_TOOLS}")
+      endif()
+
+      file(REMOVE_RECURSE "${_GEN_ANDROID_BT_CLASSES}")
+      file(MAKE_DIRECTORY "${_GEN_ANDROID_BT_CLASSES}")
+
+      execute_process(
+        COMMAND "${_GEN_ANDROID_BT_JAVAC}" -encoding UTF-8 -source 8 -target 8 -bootclasspath "${_GEN_ANDROID_JAR}" -d "${_GEN_ANDROID_BT_CLASSES}" ${_GEN_ANDROID_BT_JAVA_SOURCES}
+        RESULT_VARIABLE _GEN_ANDROID_BT_JAVAC_RESULT
+        OUTPUT_VARIABLE _GEN_ANDROID_BT_JAVAC_OUTPUT
+        ERROR_VARIABLE  _GEN_ANDROID_BT_JAVAC_ERROR
+      )
+
+      if(NOT _GEN_ANDROID_BT_JAVAC_RESULT EQUAL 0)
+        message(STATUS "${_GEN_ANDROID_BT_JAVAC_OUTPUT}")
+        message(STATUS "${_GEN_ANDROID_BT_JAVAC_ERROR}")
+        _gen_android_fail("javac failed for the Bluetooth Java classes")
+      endif()
+
+      file(GLOB _GEN_ANDROID_BT_CLASS_FILES "${_GEN_ANDROID_BT_CLASSES}/com/gen/bluetooth/*.class")
+      file(GLOB _GEN_ANDROID_WIFI_CLASS_FILES "${_GEN_ANDROID_BT_CLASSES}/com/gen/wifi/*.class")
+      list(APPEND _GEN_ANDROID_BT_CLASS_FILES ${_GEN_ANDROID_WIFI_CLASS_FILES})
+      if(NOT _GEN_ANDROID_BT_CLASS_FILES)
+        _gen_android_fail("Java callback class files were not generated")
+      endif()
+
+      execute_process(
+        COMMAND "${_GEN_ANDROID_BT_D8}" --min-api "${GEN_ANDROID_MIN_SDK_CLEAN}" --output "${_GEN_ANDROID_PACKAGE_DIR}" ${_GEN_ANDROID_BT_CLASS_FILES}
+        RESULT_VARIABLE _GEN_ANDROID_BT_D8_RESULT
+        OUTPUT_VARIABLE _GEN_ANDROID_BT_D8_OUTPUT
+        ERROR_VARIABLE  _GEN_ANDROID_BT_D8_ERROR
+      )
+
+      if(NOT _GEN_ANDROID_BT_D8_RESULT EQUAL 0 OR NOT EXISTS "${_GEN_ANDROID_BT_DEX}")
+        message(STATUS "${_GEN_ANDROID_BT_D8_OUTPUT}")
+        message(STATUS "${_GEN_ANDROID_BT_D8_ERROR}")
+        _gen_android_fail("d8 failed for the Bluetooth Java classes")
+      endif()
+
+      file(READ "${_GEN_ANDROID_MANIFEST_PATH}" _GEN_ANDROID_MANIFEST_CONTENT)
+      string(REPLACE "android:hasCode=\"false\"" "android:hasCode=\"true\"" _GEN_ANDROID_MANIFEST_CONTENT "${_GEN_ANDROID_MANIFEST_CONTENT}")
+      file(WRITE "${_GEN_ANDROID_MANIFEST_PATH}" "${_GEN_ANDROID_MANIFEST_CONTENT}")
+    endif()
+
     file(REMOVE "${_GEN_ANDROID_UNALIGNED_APK}" "${_GEN_ANDROID_ALIGNED_APK}" "${_GEN_ANDROID_FINAL_APK}")
 
     execute_process(
@@ -524,6 +680,7 @@ if(NOT DEFINED _GEN_ANDROID_BUILD_PACKAGE_FUNCTIONS_DEFINED)
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "  $entries = @()\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "  if(Test-Path (Join-Path $pkg 'lib')) { $entries += Get-ChildItem -Path (Join-Path $pkg 'lib') -Recurse -File }\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "  if(Test-Path (Join-Path $pkg 'assets')) { $entries += Get-ChildItem -Path (Join-Path $pkg 'assets') -Recurse -File }\n")
+      file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "  if(Test-Path (Join-Path $pkg 'classes.dex')) { $entries += Get-Item (Join-Path $pkg 'classes.dex') }\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "  foreach($f in $entries) {\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    $full = [System.IO.Path]::GetFullPath($f.FullName)\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    if(-not $full.StartsWith($pkgRootWithSep)) { throw 'Entry outside the package directory: ' + $full }\n")
@@ -531,7 +688,7 @@ if(NOT DEFINED _GEN_ANDROID_BUILD_PACKAGE_FUNCTIONS_DEFINED)
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    $existing = $zip.GetEntry($rel)\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    if($existing -ne $null) { $existing.Delete() }\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    $level = [System.IO.Compression.CompressionLevel]::Optimal\n")
-      file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    if($rel.StartsWith('lib/')) { $level = [System.IO.Compression.CompressionLevel]::NoCompression }\n")
+      file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    if($rel.StartsWith('lib/') -or $rel -eq 'classes.dex') { $level = [System.IO.Compression.CompressionLevel]::NoCompression }\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $full, $rel, $level) | Out-Null\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "  }\n")
       file(APPEND "${_GEN_ANDROID_MERGE_PS1}" "}\n")
@@ -752,6 +909,10 @@ if(NOT DEFINED _GEN_ANDROID_BUILD_PACKAGE_FUNCTIONS_DEFINED)
           "-DGEN_ANDROID_APP_LABEL=${GENAPK_APP_LABEL}"
           "-DGEN_ANDROID_SHARED_LIBRARY=${GENAPK_SHARED_LIBRARY}"
           "-DGEN_ANDROID_OUTPUT_DIR=${GENAPK_OUTPUT_DIR}"
+          "-DDIO_STREAMBLUETOOTH_FEATURE=${DIO_STREAMBLUETOOTH_FEATURE}"
+          "-DDIO_STREAMBLUETOOTHLE_FEATURE=${DIO_STREAMBLUETOOTHLE_FEATURE}"
+          "-DDIO_STREAMWIFI_FEATURE=${DIO_STREAMWIFI_FEATURE}"
+          "-DDIO_WIFIMANAGERMODE_FEATURE=${DIO_WIFIMANAGERMODE_FEATURE}"
           -P "${_GEN_ANDROID_BUILD_SCRIPT}"        
       )
     endif()

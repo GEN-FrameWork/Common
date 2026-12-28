@@ -1074,6 +1074,28 @@ if(DIO_FEATURE)
   endif() 
   
   
+  if(DIO_STREAMMPSSEI2C_FEATURE)
+
+    add_definitions(-DDIO_STREAMMPSSEI2C_ACTIVE)
+
+    option(DIO_STREAMI2C_FEATURE                                  "Stream I2C"                                              ON )
+    option(DIO_MPSSE_FEATURE                                      "Data Input/Output MPSSE"                                 ON )
+    option(DIO_STREAMUSB_FEATURE                                  "Stream USB"                                              ON )
+
+  endif()
+
+
+  if(DIO_STREAMMPSSESPI_FEATURE)
+
+    add_definitions(-DDIO_STREAMMPSSESPI_ACTIVE)
+
+    option(DIO_STREAMSPI_FEATURE                                  "Stream SPI"                                              ON )
+    option(DIO_MPSSE_FEATURE                                      "Data Input/Output MPSSE"                                 ON )
+    option(DIO_STREAMUSB_FEATURE                                  "Stream USB"                                              ON )
+
+  endif()
+
+
   if(DIO_MPSSE_FEATURE) 
   
     add_definitions(-DDIO_MPSSE_ACTIVE) 
@@ -1539,14 +1561,23 @@ if(DIO_FEATURE)
     option(XPUBLISHER_FEATURE                                     "XPublisher"                                              ON )
     option(XFSMACHINE_FEATURE                                     "XFSMachine"                                              ON )
   
+    if(COMPILE_FOR_LINUX)
+      option(LINUX_DIO_DBUS_FEATURE                               "Linux DBus"                                              ON )
+    endif()
+
     if(LINUX_DIO_NETWORKMANAGER_FEATURE)  
       
       add_definitions(-DLINUX_DIO_NETWORKMANAGER_ACTIVE)  
         
-      option(LINUX_DIO_DBUS_FEATURE                               "Linux DBus"                                              ON )
+      if(COMPILE_FOR_LINUX)
+        set(LINUX_DIO_DBUS_FEATURE ON CACHE BOOL "Linux DBus" FORCE)
+      endif()
         
     endif() 
       
+    if(COMPILE_FOR_LINUX AND (DIO_STREAMBLUETOOTHLE_FEATURE OR DIO_STREAMBLUETOOTH_FEATURE))
+      set(LINUX_DIO_DBUS_FEATURE ON CACHE BOOL "Linux DBus" FORCE)
+    endif()
   
     if(LINUX_DIO_DBUS_FEATURE)  
       
@@ -1757,6 +1788,15 @@ if(DIO_FEATURE)
       if(DIO_STREAMSPI_TFTDISPLAY_ST7789_FEATURE)
 
         add_definitions(-DDIO_STREAMSPI_TFTDISPLAY_ST7789_ACTIVE) 
+
+        option(DIO_DISPLAYDEVICE_FEATURE                          "Display Device"                                          ON )
+
+      endif()
+
+
+      if(DIO_STREAMSPI_EPAPERDISPLAY_SSD1681_FEATURE)
+
+        add_definitions(-DDIO_STREAMSPI_EPAPERDISPLAY_SSD1681_ACTIVE)
 
         option(DIO_DISPLAYDEVICE_FEATURE                          "Display Device"                                          ON )
 

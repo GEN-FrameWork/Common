@@ -36,6 +36,10 @@ def main(argv: list[str]) -> int:
                 rel = full[len(pkg_root) :].replace(os.sep, "/")
                 adds[rel] = full
 
+    dex = os.path.join(pkg, "classes.dex")
+    if os.path.isfile(dex):
+        adds["classes.dex"] = os.path.abspath(dex)
+
     fd, tmp = tempfile.mkstemp(suffix=".apk")
     os.close(fd)
     try:
@@ -46,7 +50,7 @@ def main(argv: list[str]) -> int:
                     continue
                 zout.writestr(info, zin.read(info.filename))
             for rel, full in sorted(adds.items()):
-                compress = zipfile.ZIP_STORED if rel.startswith("lib/") else zipfile.ZIP_DEFLATED
+                compress = zipfile.ZIP_STORED if rel.startswith("lib/") or rel == "classes.dex" else zipfile.ZIP_DEFLATED
                 zout.write(full, rel, compress_type=compress)
         shutil.move(tmp, apk)
     finally:

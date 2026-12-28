@@ -36,10 +36,10 @@
     libudev-dev                               USB/udev (DIOLINUXStreamUSB, DIOLINUXGPIO)
     libusb-1.0.0-dev               
     
-    dbus libdbus-1-dev                        DBus (DIOLINUXDBus, DIOLINUXNetworkManager)
+    dbus libdbus-1-dev                        DBus (DIOLINUXDBus, DIOLINUXDBusNetManager)
     libglib2.0-dev                            GLib — required by NetworkManager headers (glibconfig.h)
     network-manager-dev                       Network Manager
-    libnm-dev                                 Lib Network Manager (DIOLINUXNetworkManager)
+    libnm-dev                                 Lib Network Manager (DIOLINUXDBusNetManager)
     libsystemd-dev                            SystemD
     
     libbluetooth-dev                          Bluetooth
