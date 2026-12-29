@@ -17,6 +17,7 @@ from internal.shared import (
     compute_tool_paths,
     load_listapp,
     run_command,
+    platform_lower,
     select_app_entries,
     start_keyboard_cancel_monitor,
     stop_keyboard_cancel_monitor,
@@ -29,9 +30,9 @@ from internal.shared import (
 # internal.shared.target_so_path). Erase must check all three roots so it
 # removes everything assigned to a platform no matter where it was built or
 # where erase.py itself is being run from.
-BUILD_ROOTS = ('Windows', 'Linux', 'Android')
+BUILD_ROOTS = ('Windows', 'Linux', 'Android', 'Microprocessors')
 
-PLATFORM_VALUES = {'INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64'}
+PLATFORM_VALUES = {'INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64', 'STM32'}
 MODE_VALUES = {'DEBUG', 'RELEASE'}
 
 
@@ -72,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         allplatforms = not platforms
         allmodes = not modes
         if not platforms:
-            platforms = ['INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64']
+            platforms = ['INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64', 'STM32']
         if not modes:
             modes = ['DEBUG', 'RELEASE']
 
@@ -118,10 +119,10 @@ def main(argv: list[str] | None = None) -> int:
                         # Linux), so check every root instead of assuming the
                         # current host's.
                         for so_name in BUILD_ROOTS:
-                            platform_directory = cmake_directory / 'Build' / so_name / platform_name.lower()
+                            platform_directory = cmake_directory / 'Build' / so_name / platform_lower(platform_name)
                             if allmodes:
                                 if platform_directory.exists():
-                                    removed_items.append(f'{so_name}/{platform_name.lower()}')
+                                    removed_items.append(f'{so_name}/{platform_lower(platform_name)}')
                                     shutil.rmtree(platform_directory)
                             else:
                                 for mode_name in modes:
@@ -129,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
                                         return cancellation_exit_code()
                                     target_directory = platform_directory / mode_name.lower()
                                     if target_directory.exists():
-                                        removed_items.append(f'{so_name}/{platform_name.lower()}/{mode_name.lower()}')
+                                        removed_items.append(f'{so_name}/{platform_lower(platform_name)}/{mode_name.lower()}')
                                         shutil.rmtree(target_directory)
                 print(f"Erase build : {entry.name:<20} [ {' '.join(removed_items)} ]")
         else:

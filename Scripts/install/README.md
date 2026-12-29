@@ -1,6 +1,6 @@
 # GEN Framework installer
 
-Cross-platform installer under `Common/Scripts/install`. Use it to clone or update the GEN tree, install the Android SDK/NDK, and compile Examples, Tests, or Utilities.
+Cross-platform installer under `Common/Scripts/install`. Use it to clone or update the GEN tree, install the Android SDK/NDK, install the host Arm GNU Toolchain for STM32, and compile Examples, Tests, or Utilities.
 
 | Host | Launcher |
 |------|----------|
@@ -96,6 +96,8 @@ Native `COMPILE` uses the Microsoft toolchain:
 - **Visual Studio 2022** with C++ desktop workload (MSVC, Windows SDK)
 - **CMake** (used by the GEN compile scripts)
 
+For **STM32** builds on Windows you also need the host Arm GNU Toolchain (`arm-none-eabi-gcc` on PATH), the same way Visual Studio supplies the Windows compiler. Install it with `INSTALL ARM_GNU_TOOLCHAIN` (winget `Arm.GnuArmEmbeddedToolchain`) or with STM32CubeCLT.
+
 For **Android** builds on Windows you also need:
 
 - A **JDK 17+**. If missing or too old, the Android installer installs Microsoft OpenJDK 17 under `ThirdPartyLibraries\jdk`
@@ -110,6 +112,8 @@ For **Android** builds on Windows you also need:
 - **Docker** installed and working for your user (`docker build` / `docker run`)
 - On **WSL2**, a working Docker setup (Docker Desktop with WSL integration, or Docker Engine inside the distro)
 - Enough disk space for compiler images (`gen_compiler_image_*`)
+
+STM32 Docker images install `gcc-arm-none-eabi` from Debian packages, the same way INTEL64 images install the ARM Linux cross compilers. See `Common/Scripts/linux_dependency_installers/install_build_STM32.sh`.
 
 For **Android** builds on Linux/WSL you also need:
 
@@ -215,7 +219,35 @@ install.bat INSTALL ANDROID_NDK-SDK C:\Projects\GENFrameWork
 
 ---
 
-## 4. Compile Examples, Tests, Utilities, or all (`COMPILE`)
+## 4. Arm GNU Toolchain (`INSTALL ARM_GNU_TOOLCHAIN`)
+
+Installs the host `arm-none-eabi` compiler used by `TARGET=STM32`. The toolchain stays on the machine, like Visual Studio or `gcc-arm-linux-gnueabihf`; it is not copied into `ThirdPartyLibraries`.
+
+The installer uses the host where it is launched, the same way Android SDK/NDK picks the Windows or Linux flavor:
+
+| Host | Install method | Result |
+|------|----------------|--------|
+| Windows | winget `Arm.GnuArmEmbeddedToolchain` | `arm-none-eabi-gcc` on the host |
+| Linux / WSL | apt `gcc-arm-none-eabi` + newlib/libstdc++ | `arm-none-eabi-gcc` on the host |
+| Linux Docker | `install_build_STM32.sh` / INTEL64 image | compiler inside `gen_compiler_image_*` |
+
+STM32 builds use a single output directory: `CMake/Build/Microprocessors/STM32`. Compile on the OS where the Arm GNU Toolchain was installed. If you later compile STM32 from the other host (Windows vs WSL/Linux), delete that `Build/Microprocessors/STM32` directory first so CMake can create a new cache.
+
+### Windows
+
+```bat
+install.bat INSTALL ARM_GNU_TOOLCHAIN C:\Projects\GENFrameWork
+```
+
+### Linux / WSL
+
+```bash
+./install.bash INSTALL ARM_GNU_TOOLCHAIN /home/[user]/Projects/genframework
+```
+
+---
+
+## 5. Compile Examples, Tests, Utilities, or all (`COMPILE`)
 
 Uses `<absolute_path>/Common/Scripts/compile` (`compile.bat` / `compile.bash`).
 

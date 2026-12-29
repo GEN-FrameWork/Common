@@ -1,58 +1,41 @@
 # --------------------------------------------------------------------
 # GEN_Main_Compiler_STM32.cmake
 # Main: STM32 Compiler
+#
+# The Arm GNU toolchain is selected before project() by
+# Common/CMake/Toolchains/stm32.toolchain.cmake. This file records
+# the embedded compiler options used after GEN has detected TARGET=STM32.
+# MCU FEATURE, CPU flags, Cube BSP and linker script are applied here.
 # --------------------------------------------------------------------
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(CMAKE_SYSTEM_NAME Generic)
-set(CMAKE_SYSTEM_VERSION 1)
-set(CMAKE_C_COMPILER_WORKS 1)
-set(CMAKE_C_COMPILER arm-none-eabi-gcc)
-set(CMAKE_CXX_COMPILER arm-none-eabi-g++)
-set(AS arm-none-eabi-as)
-set(AR arm-none-eabi-ar)
-set(OBJCOPY arm-none-eabi-objcopy)
-set(OBJDUMP arm-none-eabi-objdump)
-set(SIZE arm-none-eabi-size)
+if(NOT CMAKE_C_COMPILER MATCHES "arm-none-eabi-gcc")
+  message(FATAL_ERROR
+    "[ GEN STM32 ] Expected arm-none-eabi-gcc, active compiler is ${CMAKE_C_COMPILER}. "
+    "Include GEN_PreProject.cmake before project() so the host Arm GNU compiler is selected.")
+endif()
 
-set(LINKER_SCRIPT ${CMAKE_SOURCE_DIR}/STM32/${DEVICE_NAME}_FLASH.ld)
+get_filename_component(_GEN_STM32_BIN_DIR "${CMAKE_C_COMPILER}" DIRECTORY)
 
-set(FPU_FLAGS "-mfloat-abi=hard -mfpu=fpv4-sp-d16")
-add_definitions(-DARM_MATH_CM4 -DARM_MATH_MATRIX_CHECK -DARM_MATH_ROUNDING -D__FPU_PRESENT=1 )
+if(NOT CMAKE_OBJCOPY)
+  find_program(CMAKE_OBJCOPY NAMES arm-none-eabi-objcopy HINTS "${_GEN_STM32_BIN_DIR}")
+endif()
+if(NOT CMAKE_OBJDUMP)
+  find_program(CMAKE_OBJDUMP NAMES arm-none-eabi-objdump HINTS "${_GEN_STM32_BIN_DIR}")
+endif()
+if(NOT CMAKE_SIZE)
+  find_program(CMAKE_SIZE NAMES arm-none-eabi-size HINTS "${_GEN_STM32_BIN_DIR}")
+endif()
 
-#Uncomment for software floating point
-#set(FPU_FLAGS "-mfloat-abi=soft")
+add_definitions(-DUSE_HAL_DRIVER)
 
-set(COMMON_FLAGS "-mcpu=cortex-m4 ${FPU_FLAGS} -mthumb -mthumb-interwork -ffunction-sections -fdata-sections -g -fno-common -fmessage-length=0 -specs=nosys.specs -specs=nano.specs")
+message(STATUS "[ GEN STM32 compiler: ${CMAKE_C_COMPILER} ]")
+message(STATUS "[ GEN STM32 objcopy: ${CMAKE_OBJCOPY} ]")
 
-set(CMAKE_C_FLAGS "${COMMON_FLAGS}")
-set(CMAKE_CXX_FLAGS "${COMMON_FLAGS}")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-Wl,-gc-sections -T ${LINKER_SCRIPT}")
+include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_STM32_MCU.cmake")
 
-add_definitions(-D__weak=__attribute__\(\(weak\)\) -D__packed=__attribute__\(\(__packed__\)\) -DUSE_HAL_DRIVER -${SHORT_DEVICE_ID}xx)
-
-file(GLOB_RECURSE GEN_SOURCES_MODULES_LIST "startup/*.*" "Drivers/*.*" "Src/*.*" "Inc/*.*")
-
-include_directories(Inc 
-                    Drivers/${SERIES}xx_HAL_Driver/Inc
-                    Drivers/${SERIES}xx_HAL_Driver/Inc/Legacy
-                    Drivers/CMSIS/Device/ST/${SERIES}xx/Include
-                    Drivers/CMSIS/Include Inc)
-
-add_executable(${PROJECT_NAME}.elf ${GEN_SOURCES_MODULES_LIST} ${LINKER_SCRIPT})
-target_link_libraries(${PROJECT_NAME}.elf m)
-
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-Map=${PROJECT_BINARY_DIR}/${PROJECT_NAME}.map")
-
-set(HEX_FILE ${PROJECT_BINARY_DIR}/${PROJECT_NAME}.hex)
-set(BIN_FILE ${PROJECT_BINARY_DIR}/${PROJECT_NAME}.bin)
-
-add_custom_command( TARGET ${PROJECT_NAME}.elf POST_BUILD
-                    COMMAND ${CMAKE_OBJCOPY} -Oihex $<TARGET_FILE:${PROJECT_NAME}.elf> ${HEX_FILE}
-                    COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${PROJECT_NAME}.elf> ${BIN_FILE}
-                    COMMENT "Building ${HEX_FILE}
-                    Building ${BIN_FILE}")
-
-
+unset(_GEN_STM32_BIN_DIR)

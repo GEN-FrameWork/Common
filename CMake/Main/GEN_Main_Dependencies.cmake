@@ -6,6 +6,8 @@
 
 set(CMAKE_CXX_STANDARD 11)
 
+include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_STM32_Features.cmake")
+
 #set(CMAKE_CXX_EXTENSIONS OFF) 
 
 add_definitions(-DUNICODE)
@@ -71,7 +73,22 @@ endif()
 
 
 if(COMPILE_FOR_STM32)
- 
+
+  # MCU FEATURE options are declared in GEN_Main_STM32_MCU.cmake.
+  # STM32 XFile/XDir use the shared FatFs library.
+  set(THIRDPARTYLIBRARIES_FATFS_FEATURE ON CACHE BOOL "FatFs generic FAT filesystem" FORCE)
+
+endif()
+
+
+# FatFs is independent of any one platform. Enable it on a target that
+# provides its own diskio glue. Desktop and ESP32 keep the default OFF.
+option(THIRDPARTYLIBRARIES_FATFS_FEATURE                         "FatFs generic FAT filesystem"                             OFF)
+
+if(THIRDPARTYLIBRARIES_FATFS_FEATURE)
+
+  add_definitions(-DTHIRDPARTYLIBRARIES_FATFS_ACTIVE)
+
 endif()
 
 

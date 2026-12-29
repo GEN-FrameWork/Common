@@ -25,6 +25,10 @@
     g++-arm-linux-gnueabihf                   G++ cross-compiler for ARM32
     gcc-aarch64-linux-gnu                     GCC cross-compiler for ARM64/RPi64
     g++-aarch64-linux-gnu                     G++ cross-compiler for ARM64/RPi64
+    gcc-arm-none-eabi                         GCC/G++ bare-metal cross-compiler for STM32 / Cortex-M
+    libnewlib-arm-none-eabi                   newlib C library for arm-none-eabi
+    libstdc++-arm-none-eabi-newlib            libstdc++ for arm-none-eabi (newlib)
+    libstdc++-arm-none-eabi-dev               libstdc++ headers for arm-none-eabi
     crossbuild-essential-armhf                Full cross-build toolchain for ARM32
     crossbuild-essential-arm64                Full cross-build toolchain for ARM64
 

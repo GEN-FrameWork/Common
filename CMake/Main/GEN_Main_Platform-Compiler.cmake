@@ -75,6 +75,12 @@ if("${TARGET}" STREQUAL "")
     set(TARGET "RPI64")
   elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\]rpi32[/\\\\]")
     set(TARGET "RPI32")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Mm]icroprocessors[/\\\\][Ss][Tt][Mm]32([/\\\\]|$)")
+    set(TARGET "STM32")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Ss][Tt][Mm]32([/\\\\]|$)")
+    set(TARGET "STM32")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Ee][Ss][Pp]32([/\\\\]|$)")
+    set(TARGET "ESP32")
   endif()
 endif()
 
@@ -89,6 +95,10 @@ if(NOT GEN_DETECT_PLATFORM_COMPILER)
 elseif((("${TARGET}" STREQUAL "INTEL32") OR ("${TARGET}" STREQUAL "INTEL64")) AND NOT COMPILE_FOR_WINDOWS)
   set(_GEN_NEED_PLATFORM_DETECT TRUE)
 elseif((("${TARGET}" STREQUAL "ANDROID32") AND NOT COMPILE_FOR_ANDROID32) OR (("${TARGET}" STREQUAL "ANDROID64") AND NOT COMPILE_FOR_ANDROID64))
+  set(_GEN_NEED_PLATFORM_DETECT TRUE)
+elseif(("${TARGET}" STREQUAL "STM32") AND NOT COMPILE_FOR_STM32)
+  set(_GEN_NEED_PLATFORM_DETECT TRUE)
+elseif(("${TARGET}" STREQUAL "ESP32") AND NOT COMPILE_FOR_ESP32)
   set(_GEN_NEED_PLATFORM_DETECT TRUE)
 endif()
 
@@ -148,10 +158,55 @@ if(_GEN_NEED_PLATFORM_DETECT)
   endif()
 
   
+  # --- Compile to STM32 / ESP32 (any host) -----------------------------
+  # These targets are independent of CMAKE_SYSTEM_NAME. The STM32 toolchain
+  # file sets Generic before project(); detection must still work on a
+  # Windows or Linux host.
+
+  if("${TARGET}" STREQUAL "STM32")
+
+    add_definitions(-DMICROCONTROLLER)
+    add_definitions(-DHW_STM32)
+
+    option(COMPILE_FOR_STM32                                    "Compile to STM32"                                        ON )
+
+    if(CMAKE_HOST_WIN32)
+      option(COMPILE_ON_WINDOWS                                   "Compile on Windows"                                      ON )
+      message(STATUS "[ GEN Using Windows to compile ]")
+    elseif(CMAKE_HOST_UNIX)
+      option(COMPILE_ON_LINUX                                     "Compile on Linux"                                        ON )
+      message(STATUS "[ GEN Using Linux to compile ]")
+    endif()
+
+    message(STATUS "[ GEN Compile for platform STM32 ]")
+
+  endif()
+
+
+  if("${TARGET}" STREQUAL "ESP32")
+
+    add_definitions(-DMICROCONTROLLER)
+    add_definitions(-DHW_ESP32)
+
+    option(COMPILE_FOR_ESP32                                    "Compile to ESP32"                                        ON )
+
+    if(CMAKE_HOST_WIN32)
+      option(COMPILE_ON_WINDOWS                                   "Compile on Windows"                                      ON )
+      message(STATUS "[ GEN Using Windows to compile ]")
+    elseif(CMAKE_HOST_UNIX)
+      option(COMPILE_ON_LINUX                                     "Compile on Linux"                                        ON )
+      message(STATUS "[ GEN Using Linux to compile ]")
+    endif()
+
+    message(STATUS "[ GEN Compile for platform ESP32 ]")
+
+  endif()
+
+
   # --- Compile in Windows Platform ------------------------------------
 
 
-  if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+  if(${CMAKE_SYSTEM_NAME} MATCHES "Windows" AND NOT COMPILE_FOR_STM32 AND NOT COMPILE_FOR_ESP32)
   
     option(COMPILE_ON_WINDOWS                                     "Compile on Windows"                                      ON )
 
@@ -189,35 +244,12 @@ if(_GEN_NEED_PLATFORM_DETECT)
     endif()
 
 
-    if("${TARGET}" STREQUAL "STM32")
-
-      add_definitions(-DMICROCONTROLLER)
-      add_definitions(-DHW_STM32)
-
-      option(COMPILE_FOR_STM32                                    "Compile to STM32"                                        ON )
-
-      message(STATUS "[ GEN Compile for platform STM32 ]")
-
-    endif()
-  
-  
-    if("${TARGET}" STREQUAL "ESP32")
- 
-      add_definitions(-DMICROCONTROLLER)
-      add_definitions(-DHW_ESP32)
-
-      option(COMPILE_FOR_ESP32                                    "Compile to ESP32"                                        ON )
-
-      message(STATUS "[ GEN Compile for platform ESP32 ]")
- 
-    endif()
-
   endif()
 
 
   # --- Compile in Linux Platform ---------------------------------------
 
-  if((${CMAKE_SYSTEM_NAME} MATCHES "Linux") AND NOT COMPILE_FOR_ANDROID32 AND NOT COMPILE_FOR_ANDROID64)
+  if((${CMAKE_SYSTEM_NAME} MATCHES "Linux") AND NOT COMPILE_FOR_ANDROID32 AND NOT COMPILE_FOR_ANDROID64 AND NOT COMPILE_FOR_STM32 AND NOT COMPILE_FOR_ESP32)
 
     add_definitions(-DLINUX) 
 
@@ -333,7 +365,7 @@ else()
 
 endif()
 
-if(USE_CLANG_CTRL_FEATURE)
+if(USE_CLANG_CTRL_FEATURE AND NOT COMPILE_FOR_STM32 AND NOT COMPILE_FOR_ESP32)
 
   if(COMPILE_FOR_WINDOWS)
 

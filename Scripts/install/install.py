@@ -29,6 +29,7 @@ REPOS = (
 GEN_REPO_URL = f"{GITLAB_GROUP}/gen.git"
 ANDROID_TARGET = "ANDROID_NDK-SDK"
 ANDROID_SCRIPT_REL = Path("Common") / "Scripts" / "android_ndk-sdk"
+ARM_GNU_TARGET = "ARM_GNU_TOOLCHAIN"
 COMPILE_SCRIPT_REL = Path("Common") / "Scripts" / "compile"
 LISTAPP_NAME = "listapp.txt"
 
@@ -74,6 +75,16 @@ Commands (uppercase):
       JDK 17+ is found, Microsoft OpenJDK 17 is installed under
       ThirdPartyLibraries/jdk.
 
+  INSTALL ARM_GNU_TOOLCHAIN <absolute_path>
+      Install the host Arm GNU Toolchain (arm-none-eabi) used by TARGET=STM32.
+      The current host decides the compiler: Windows uses winget
+      Arm.GnuArmEmbeddedToolchain; Linux / WSL uses apt gcc-arm-none-eabi.
+      STM32 output stays in CMake/Build/Microprocessors/STM32. If you later
+      compile STM32 from the other host, delete that build directory first.
+      The compiler stays on the host, like clang-cl / gcc; it is not copied
+      into ThirdPartyLibraries. The absolute_path is the GEN tree, used only
+      to confirm the framework install.
+
   COMPILE EXAMPLES|TESTS|UTILITIES|ALL <absolute_path>
       Compile selected applications from listapp.txt via Common/Scripts/compile
       (compile.bat / compile.bash). On Linux, compile is invoked with DOCKER.
@@ -86,6 +97,7 @@ Examples:
             install.bat INSTALL GEN_NOTANDROID C:/GENFrameWork
             install.bat UPDATE GEN C:/GENFrameWork
             install.bat INSTALL ANDROID_NDK-SDK C:/GENFrameWork
+            install.bat INSTALL ARM_GNU_TOOLCHAIN C:/GENFrameWork
             install.bat COMPILE EXAMPLES C:/GENFrameWork
             install.bat COMPILE TESTS C:/GENFrameWork
             install.bat COMPILE UTILITIES C:/GENFrameWork
@@ -94,6 +106,7 @@ Examples:
             install.bash INSTALL GEN_NOTANDROID /home/[user]/genframework
             install.bash UPDATE GEN /home/[user]/genframework
             install.bash INSTALL ANDROID_NDK-SDK /home/[user]/genframework
+            install.bash INSTALL ARM_GNU_TOOLCHAIN /home/[user]/genframework
             install.bash COMPILE EXAMPLES /home/[user]/genframework
             install.bash COMPILE ALL /home/[user]/genframework
 
@@ -338,6 +351,130 @@ def install_android_ndk_sdk(root: Path) -> None:
     print(f"INSTALL ANDROID_NDK-SDK completed: {third_party}")
 
 
+def windows_arm_none_eabi_candidates() -> list[Path]:
+    roots = [
+        Path(r"C:\Program Files\Arm\GNU Toolchain mingw-w64-x86_64-arm-none-eabi"),
+        Path(r"C:\Program Files (x86)\Arm\GNU Toolchain mingw-w64-x86_64-arm-none-eabi"),
+        Path(r"C:\Program Files\Arm GNU Toolchain arm-none-eabi"),
+        Path(r"C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi"),
+    ]
+    found: list[Path] = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        found.extend(sorted(root.glob("*/bin/arm-none-eabi-gcc.exe")))
+    return found
+
+
+def host_arm_none_eabi_compiler() -> str | None:
+    found = shutil.which("arm-none-eabi-gcc")
+    if found:
+        return found
+    if os.name == "nt":
+        candidates = windows_arm_none_eabi_candidates()
+        if candidates:
+            return str(candidates[-1])
+    return None
+
+
+def ensure_windows_user_path(bin_dir: Path) -> None:
+    current = os.environ.get("PATH", "")
+    bin_text = str(bin_dir)
+    if bin_text.lower() not in current.lower():
+        os.environ["PATH"] = bin_text + os.pathsep + current
+    user_path = ""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment", 0, winreg.KEY_READ) as key:
+            user_path, _ = winreg.QueryValueEx(key, "Path")
+    except OSError:
+        user_path = ""
+    parts = [part for part in user_path.split(";") if part]
+    if any(part.lower() == bin_text.lower() for part in parts):
+        return
+    new_user_path = ";".join([*parts, bin_text]) if parts else bin_text
+    subprocess.run(["setx", "Path", new_user_path], check=False)
+
+
+def install_arm_gnu_toolchain(root: Path) -> None:
+    if not root.is_dir():
+        fail(
+            f"GEN framework path not found: '{root}'. "
+            "Run INSTALL GEN first (or pass an existing framework tree)."
+        )
+
+    existing = host_arm_none_eabi_compiler()
+    host = "Windows" if os.name == "nt" else "Linux"
+    print()
+    print(f"INSTALL ARM_GNU_TOOLCHAIN ({host}) -> host compiler")
+    if existing:
+        if os.name == "nt":
+            ensure_windows_user_path(Path(existing).parent)
+        print(f"  already installed: {existing}")
+        print()
+        print("INSTALL ARM_GNU_TOOLCHAIN completed: host compiler")
+        return
+
+    if os.name == "nt":
+        winget = shutil.which("winget")
+        if not winget:
+            fail(
+                "winget not found. Install GNU Arm Embedded Toolchain "
+                "(Arm.GnuArmEmbeddedToolchain) or STM32CubeCLT, then put "
+                "arm-none-eabi-gcc on PATH."
+            )
+        cmd = [
+            winget,
+            "install",
+            "-e",
+            "--id",
+            "Arm.GnuArmEmbeddedToolchain",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+        ]
+        print("  using winget Arm.GnuArmEmbeddedToolchain")
+    else:
+        apt = shutil.which("apt-get")
+        if not apt:
+            fail(
+                "apt-get not found. Install gcc-arm-none-eabi, "
+                "libnewlib-arm-none-eabi and libstdc++-arm-none-eabi-newlib."
+            )
+        packages = [
+            "gcc-arm-none-eabi",
+            "libnewlib-arm-none-eabi",
+            "libstdc++-arm-none-eabi-newlib",
+            "libstdc++-arm-none-eabi-dev",
+        ]
+        prefix: list[str] = []
+        if hasattr(os, "geteuid") and os.geteuid() != 0:
+            sudo = shutil.which("sudo")
+            if not sudo:
+                fail("Installing gcc-arm-none-eabi requires root or sudo.")
+            prefix = [sudo]
+        cmd = [*prefix, apt, "install", "-y", *packages]
+        print("  using apt gcc-arm-none-eabi")
+
+    print()
+    result = subprocess.run(cmd)
+    if result.returncode != 0:
+        fail(f"Arm GNU Toolchain host installer failed with exit code {result.returncode}.")
+
+    compiler = host_arm_none_eabi_compiler()
+    if compiler and os.name == "nt":
+        ensure_windows_user_path(Path(compiler).parent)
+        compiler = host_arm_none_eabi_compiler()
+    print()
+    if compiler:
+        print(f"INSTALL ARM_GNU_TOOLCHAIN completed: {compiler}")
+    else:
+        print(
+            "INSTALL ARM_GNU_TOOLCHAIN completed. "
+            "Open a new terminal so PATH includes arm-none-eabi-gcc."
+        )
+
+
 def compile_script(root: Path) -> Path:
     folder = root / COMPILE_SCRIPT_REL
     if os.name == "nt":
@@ -449,7 +586,7 @@ def main(argv: list[str]) -> int:
 
     if command == "INSTALL":
         if len(argv) < 3:
-            fail("usage: INSTALL GEN|GEN_NOTANDROID|ANDROID_NDK-SDK <absolute_path>")
+            fail("usage: INSTALL GEN|GEN_NOTANDROID|ANDROID_NDK-SDK|ARM_GNU_TOOLCHAIN <absolute_path>")
         target = argv[1]
         path = resolve_absolute_path(argv[2])
         if target == "GEN":
@@ -463,9 +600,12 @@ def main(argv: list[str]) -> int:
         if target == ANDROID_TARGET:
             install_android_ndk_sdk(path)
             return 0
+        if target == ARM_GNU_TARGET:
+            install_arm_gnu_toolchain(path)
+            return 0
         fail(
             f"unknown INSTALL target '{target}'. "
-            "Use GEN, GEN_NOTANDROID, or ANDROID_NDK-SDK."
+            "Use GEN, GEN_NOTANDROID, ANDROID_NDK-SDK, or ARM_GNU_TOOLCHAIN."
         )
 
     if command == "UPDATE":

@@ -40,10 +40,11 @@ STAGE_VALUES = {'CMAKE', 'COMPILE', 'TEST'}
 WINDOWS_NATIVE_PLATFORM_VALUES = ('INTEL32', 'INTEL64')
 LINUX_NATIVE_PLATFORM_VALUES = ('INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64')
 ANDROID_PLATFORM_VALUES = ('ANDROID32', 'ANDROID64')
+STM32_PLATFORM_VALUES = ('STM32',)
 # Back-compat aliases used by comments / callers that still name the old tuples.
 WINDOWS_PLATFORM_VALUES = WINDOWS_NATIVE_PLATFORM_VALUES + ANDROID_PLATFORM_VALUES
 LINUX_PLATFORM_VALUES = LINUX_NATIVE_PLATFORM_VALUES + ANDROID_PLATFORM_VALUES
-KNOWN_PLATFORM_VALUES = set(WINDOWS_NATIVE_PLATFORM_VALUES) | set(LINUX_NATIVE_PLATFORM_VALUES) | set(ANDROID_PLATFORM_VALUES)
+KNOWN_PLATFORM_VALUES = set(WINDOWS_NATIVE_PLATFORM_VALUES) | set(LINUX_NATIVE_PLATFORM_VALUES) | set(ANDROID_PLATFORM_VALUES) | set(STM32_PLATFORM_VALUES)
 MODE_VALUES = {'DEBUG', 'RELEASE'}
 USE_CLANG_VALUES = {'CLANG', 'NOTCLANG'}
 MEMORY_VALUES = {'MEMCTRL', 'NOTMEMCTRL'}
@@ -185,6 +186,7 @@ def supported_platform_values() -> tuple[str, ...]:
     values = list(host_native_platform_values())
     if android_sdk_ndk_ready_for_host():
         values.extend(ANDROID_PLATFORM_VALUES)
+    values.extend(STM32_PLATFORM_VALUES)
     return tuple(values)
 
 
@@ -875,7 +877,8 @@ def main(argv: list[str] | None = None) -> int:
                         platform_environment = platform_environments.get(platform_name)
                         if platform_environment is None:
                             platform_environment = os.environ.copy()
-                            platform_environment.update(load_vs_environment_for_platform(script_directory, platform_name, settings))
+                            if platform_name not in STM32_PLATFORM_VALUES:
+                                platform_environment.update(load_vs_environment_for_platform(script_directory, platform_name, settings))
                             platform_environments[platform_name] = platform_environment
 
                     for mode_name in modes:

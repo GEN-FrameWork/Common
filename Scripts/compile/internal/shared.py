@@ -286,6 +286,8 @@ def compute_tool_paths(pathlistapp_value: str, listapp_name: str, in_container: 
 
 
 def platform_lower(target: str) -> str:
+    if target.upper() == 'STM32':
+        return 'STM32'
     return target.lower()
 
 
@@ -301,6 +303,7 @@ def compiled_mode_from_debug(debug_value: str) -> str:
 _TARGET_SO_OVERRIDES = {
     'ANDROID32': 'Android',
     'ANDROID64': 'Android',
+    'STM32': 'Microprocessors',
 }
 
 

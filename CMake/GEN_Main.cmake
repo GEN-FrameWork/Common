@@ -34,6 +34,11 @@ include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_SetDirectories.cmake")
 
 
 # --------------------------------------------------------------------
+# FatFs: generic FAT library, enabled by THIRDPARTYLIBRARIES_FATFS_FEATURE
+include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_FatFs.cmake")
+
+
+# --------------------------------------------------------------------
 # FFmpeg: build from vendored sources into the app binary dir
 include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_FFmpeg.cmake")
 

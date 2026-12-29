@@ -11,6 +11,8 @@ echo "ARM 32-bit cross-compiler"
 apt-get install gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf -y
 echo "ARM 64-bit cross-compiler"
 apt-get install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu -y
+echo "STM32 / Cortex-M bare-metal cross-compiler"
+apt-get install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib libstdc++-arm-none-eabi-dev -y
 echo "Clang (for USE_CLANG_COMPILER_FEATURE)"
 apt-get install clang -y
 apt-get install libclang-rt-dev -y

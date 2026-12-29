@@ -24,8 +24,9 @@
 #   4. USE_CLANG_COMPILER_FEATURE (option/cache) if already defined
 #   5. Default: seed Clang on Windows/Linux host targets (matches typical app ON)
 #
-# Android / ESP32 / STM32: do not replace the NDK/embedded toolchain; only
-# help locate the Android NDK toolchain file when GEN_DIRECTORY is set.
+# Android / STM32: do not replace the NDK/embedded toolchain; seed the
+# Android NDK or STM32 Arm GNU toolchain file when GEN_DIRECTORY is set.
+# ESP32: do not seed host Clang; the ESP-IDF toolchain stays in GEN_Main.
 #
 # Not wired into apps yet — include manually when ready.
 # --------------------------------------------------------------------
@@ -59,9 +60,11 @@ if("${TARGET}" STREQUAL "")
     set(TARGET "RPI64")
   elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\]rpi32[/\\\\]")
     set(TARGET "RPI32")
-  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\]stm32[/\\\\]")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Mm]icroprocessors[/\\\\][Ss][Tt][Mm]32([/\\\\]|$)")
     set(TARGET "STM32")
-  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\]esp32[/\\\\]")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Ss][Tt][Mm]32([/\\\\]|$)")
+    set(TARGET "STM32")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Ee][Ss][Pp]32([/\\\\]|$)")
     set(TARGET "ESP32")
   endif()
 endif()
@@ -169,11 +172,52 @@ endif()
 
 
 # --------------------------------------------------------------------
-# Embedded: leave to GEN_Main_Compiler_* after project()
+# STM32: seed Arm GNU toolchain file before project(); do not seed host Clang.
+# One build dir is used: CMake/Build/Microprocessors/STM32. Compile on the
+# host where INSTALL ARM_GNU_TOOLCHAIN ran. Switching Windows <-> Linux/WSL
+# requires deleting that directory so CMake can write a new cache.
 # --------------------------------------------------------------------
 
-if("${TARGET}" STREQUAL "STM32" OR "${TARGET}" STREQUAL "ESP32")
-  message(STATUS "[ GEN PreProject ] ${TARGET} — embedded toolchain left to GEN_Main (no host Clang seed).")
+if("${TARGET}" STREQUAL "STM32")
+
+  if(DEFINED GEN_DIRECTORY AND NOT "${GEN_DIRECTORY}" STREQUAL "")
+    get_filename_component(_GEN_PRE_STM32_GEN_DIRECTORY "${GEN_DIRECTORY}" ABSOLUTE)
+    set(GEN_DIRECTORY "${_GEN_PRE_STM32_GEN_DIRECTORY}" CACHE PATH "GEN framework root" FORCE)
+  endif()
+
+  if(NOT CMAKE_TOOLCHAIN_FILE OR "${CMAKE_TOOLCHAIN_FILE}" STREQUAL "")
+    if(DEFINED GEN_DIRECTORY AND NOT "${GEN_DIRECTORY}" STREQUAL "")
+      get_filename_component(_GEN_PRE_STM32_TOOLCHAIN
+        "${GEN_DIRECTORY}/Common/CMake/Toolchains/stm32.toolchain.cmake"
+        ABSOLUTE)
+      if(EXISTS "${_GEN_PRE_STM32_TOOLCHAIN}")
+        set(CMAKE_TOOLCHAIN_FILE "${_GEN_PRE_STM32_TOOLCHAIN}" CACHE FILEPATH "STM32 Arm GNU toolchain" FORCE)
+        message(STATUS "[ GEN PreProject ] STM32 CMAKE_TOOLCHAIN_FILE → ${CMAKE_TOOLCHAIN_FILE}")
+      else()
+        message(FATAL_ERROR "[ GEN PreProject ] STM32 toolchain file not found: ${_GEN_PRE_STM32_TOOLCHAIN}")
+      endif()
+    else()
+      message(FATAL_ERROR "[ GEN PreProject ] STM32 requires GEN_DIRECTORY so the Arm GNU toolchain file can be located before project().")
+    endif()
+  endif()
+
+  message(STATUS "[ GEN PreProject ] STM32 target — host compiler seeding skipped (Arm GNU toolchain).")
+  unset(_GEN_PRE_STM32_TOOLCHAIN)
+  unset(_GEN_PRE_USE_CLANG_EXTCFG)
+  unset(_GEN_PRE_WANT_CLANG)
+  unset(_GEN_PRE_COMPILER_ALREADY_SET)
+  unset(_GEN_PRE_IS_ANDROID)
+  return()
+
+endif()
+
+
+# --------------------------------------------------------------------
+# ESP32: leave to GEN_Main_Compiler_* after project()
+# --------------------------------------------------------------------
+
+if("${TARGET}" STREQUAL "ESP32")
+  message(STATUS "[ GEN PreProject ] ESP32 — embedded toolchain left to GEN_Main (no host Clang seed).")
   unset(_GEN_PRE_USE_CLANG_EXTCFG)
   unset(_GEN_PRE_WANT_CLANG)
   unset(_GEN_PRE_COMPILER_ALREADY_SET)
