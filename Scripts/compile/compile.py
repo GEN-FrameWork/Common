@@ -193,7 +193,7 @@ def supported_platform_values() -> tuple[str, ...]:
 
 
 def default_microcontroller_library_ready(relative_marker: str) -> bool:
-    """True when INSTALL GEN has left the default MCU library in this tree."""
+    """True when INSTALL GEN has left the default microcontroller library in this tree."""
     return (framework_root_from_compile_script() / relative_marker).exists()
 
 
@@ -206,7 +206,8 @@ def default_platform_values() -> list[str]:
         platforms.extend(ANDROID_PLATFORM_VALUES)
     # Same rule as Android: COMPILE with no platform list adds the MCU
     # platforms once INSTALL GEN has installed their default libraries.
-    # STM32 compiles the default MCU, STM32F072, from STM32CubeF0.
+    # The project CMakeLists chooses the micro. STM32CubeF0 is installed with
+    # INSTALL GEN and is used when that project selects STM32_F072_FEATURE.
     # STM32_F4 and STM32_WB are library selectors, not compile platforms.
     if default_microcontroller_library_ready(str(Path('ThirdPartyLibraries') / 'STM32' / 'STM32CubeF0')):
         platforms.extend(STM32_PLATFORM_VALUES)

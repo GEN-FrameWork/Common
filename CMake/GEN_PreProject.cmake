@@ -6,6 +6,7 @@
 #   cmake_minimum_required(VERSION 3.16.0)
 #   set(GEN_DIRECTORY "../..")   # relative to that app's CMake/ folder
 #   option(USE_CLANG_COMPILER_FEATURE "Use Clang Compiler" ON)   # optional but recommended here
+#   # MCU options: declare them, or include GEN_MCU_ProjectOptions.cmake, before this file.
 #   include("${GEN_DIRECTORY}/Common/CMake/GEN_PreProject.cmake")
 #   project(myapp)
 #   ...
@@ -72,6 +73,12 @@ endif()
 
 if(NOT "${TARGET}" STREQUAL "")
   set(TARGET "${TARGET}" CACHE STRING "GEN compile target architecture" FORCE)
+endif()
+
+# Project MCU options are declared in the application CMakeLists before this file.
+# Apply them before the ESP32 chip and toolchain are chosen.
+if(DEFINED GEN_DIRECTORY AND NOT "${GEN_DIRECTORY}" STREQUAL "")
+  include("${GEN_DIRECTORY}/Common/CMake/GEN_MCU_Select.cmake")
 endif()
 
 

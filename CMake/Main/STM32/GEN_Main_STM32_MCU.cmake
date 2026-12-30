@@ -33,6 +33,9 @@ foreach(_GEN_STM32_MCU_OPT
 endforeach()
 
 if(_GEN_STM32_MCU_COUNT EQUAL 0 AND NOT GEN_STM32_HAL_ONLY)
+  if(GEN_PROJECT_MCU_OPTIONS_DECLARED)
+    message(FATAL_ERROR "[ GEN STM32 ] The project CMakeLists did not select an STM32 micro.")
+  endif()
   set(STM32F072_FEATURE ON CACHE BOOL "MCU STM32F072" FORCE)
   set(STM32_BOARD_F072B_DISCO_FEATURE ON CACHE BOOL "Board STM32F072B-DISCO" FORCE)
   set(_GEN_STM32_MCU_COUNT 1)
@@ -173,6 +176,9 @@ enable_language(ASM)
 
 add_definitions(-D${GEN_STM32_MCU_DEFINE})
 add_definitions(-DUSE_HAL_DRIVER)
+if(GEN_MCU_ACTIVE_DEFINE)
+  add_definitions(-D${GEN_MCU_ACTIVE_DEFINE})
+endif()
 
 separate_arguments(_GEN_STM32_CPU_FLAG_LIST UNIX_COMMAND "${GEN_STM32_CPU_FLAGS}")
 add_compile_options(${_GEN_STM32_CPU_FLAG_LIST})

@@ -84,6 +84,9 @@ foreach(_GEN_ESP32_MCU_INDEX RANGE ${_GEN_ESP32_MCU_LAST})
 endforeach()
 
 if(_GEN_ESP32_MCU_COUNT EQUAL 0)
+  if(GEN_PROJECT_MCU_OPTIONS_DECLARED)
+    message(FATAL_ERROR "[ GEN ESP32 ] The project CMakeLists did not select an ESP32 micro.")
+  endif()
   set(ESP32_MCU_ESP32_FEATURE ON CACHE BOOL "MCU ESP32" FORCE)
   set(ESP32_BOARD_DEVKITC_FEATURE ON CACHE BOOL "Board ESP32 DevKitC" FORCE)
   set(_GEN_ESP32_MCU_COUNT 1)
@@ -170,6 +173,9 @@ if(NOT ESP32_MCU_ESP32_FEATURE AND NOT ESP32_MCU_ESP32S3_FEATURE)
   endif()
 
   add_definitions(-D${GEN_ESP32_MCU_DEFINE})
+  if(GEN_MCU_ACTIVE_DEFINE)
+    add_definitions(-D${GEN_MCU_ACTIVE_DEFINE})
+  endif()
   message(STATUS "[ GEN ESP32 MCU: ${GEN_ESP32_IDF_TARGET} ]")
   message(STATUS "[ GEN ESP32 board: none, HAL/IDF only ]")
 
@@ -294,6 +300,9 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${GEN_ESP32_BOAR
 
 add_definitions(-D${GEN_ESP32_MCU_DEFINE})
 add_definitions(-D${GEN_ESP32_BOARD_DEFINE})
+if(GEN_MCU_ACTIVE_DEFINE)
+  add_definitions(-D${GEN_MCU_ACTIVE_DEFINE})
+endif()
 
 message(STATUS "[ GEN ESP32 MCU: ${GEN_ESP32_IDF_TARGET} ]")
 message(STATUS "[ GEN ESP32 board: ${GEN_ESP32_BOARD_NAME} ]")

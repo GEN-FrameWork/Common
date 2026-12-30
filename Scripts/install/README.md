@@ -356,7 +356,7 @@ install.bat COMPILE UTILITIES  C:\Projects\GENFrameWork
 install.bat COMPILE ALL        C:\Projects\GENFrameWork
 ```
 
-Typical platforms include `INTEL32` / `INTEL64`. Android platforms are added when the Windows Android SDK/NDK is installed. `STM32` and `ESP32` are added when the default microcontroller libraries are present. `STM32` compiles the default MCU, STM32F072, from `STM32CubeF0`.
+Typical platforms include `INTEL32` / `INTEL64`. Android platforms are added when the Windows Android SDK/NDK is installed. `STM32` and `ESP32` are added when the default microcontroller libraries are present. The project `CMakeLists.txt` chooses the micro. `STM32CubeF0` is the library used when that project selects `STM32_F072_FEATURE`.
 
 ### Linux / WSL
 
