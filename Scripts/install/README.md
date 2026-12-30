@@ -356,7 +356,7 @@ install.bat COMPILE UTILITIES  C:\Projects\GENFrameWork
 install.bat COMPILE ALL        C:\Projects\GENFrameWork
 ```
 
-Typical platforms include `INTEL32` / `INTEL64`. Android platforms are added when the Windows Android SDK/NDK is installed.
+Typical platforms include `INTEL32` / `INTEL64`. Android platforms are added when the Windows Android SDK/NDK is installed. `STM32` and `ESP32` are added when the default microcontroller libraries are present. `STM32` compiles the default MCU, STM32F072, from `STM32CubeF0`.
 
 ### Linux / WSL
 
@@ -369,7 +369,7 @@ Compile is called with **`DOCKER`** (one image/container path per platform — p
 ./install.bash COMPILE ALL        /home/[user]/Projects/genframework
 ```
 
-Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linux SDK/NDK is installed. The first run builds Docker images and can take a long time.
+Typical platforms include `INTEL64`, `ARM64`, `RPI64`, and Android when the Linux SDK/NDK is installed. `STM32` and `ESP32` are added when the default microcontroller libraries are present. `STM32` uses its Docker image. `ESP32` compiles on the host with the ESP-IDF tools, because the Linux compile images do not include that toolchain. The first run builds Docker images and can take a long time.
 
 ---
 

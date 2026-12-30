@@ -155,6 +155,9 @@ Commands (uppercase):
       Compile selected applications from listapp.txt via Common/Scripts/compile
       (compile.bat / compile.bash). On Linux, compile is invoked with DOCKER.
       Android is included automatically when the matching SDK/NDK is installed.
+      STM32 and ESP32 are included automatically when the default
+      microcontroller libraries are present. On Linux, STM32 uses the Docker
+      image and ESP32 compiles on the host with the ESP-IDF tools.
       EXAMPLES / TESTS / UTILITIES filter by repo folder; ALL compiles every
       entry in listapp.txt.
 

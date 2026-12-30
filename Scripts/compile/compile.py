@@ -192,6 +192,11 @@ def supported_platform_values() -> tuple[str, ...]:
     return tuple(values)
 
 
+def default_microcontroller_library_ready(relative_marker: str) -> bool:
+    """True when INSTALL GEN has left the default MCU library in this tree."""
+    return (framework_root_from_compile_script() / relative_marker).exists()
+
+
 def default_platform_values() -> list[str]:
     if os.name == 'nt':
         platforms = ['INTEL32', 'INTEL64']
@@ -199,6 +204,14 @@ def default_platform_values() -> list[str]:
         platforms = ['INTEL64', 'ARM64', 'RPI64']
     if android_sdk_ndk_ready_for_host():
         platforms.extend(ANDROID_PLATFORM_VALUES)
+    # Same rule as Android: COMPILE with no platform list adds the MCU
+    # platforms once INSTALL GEN has installed their default libraries.
+    # STM32 compiles the default MCU, STM32F072, from STM32CubeF0.
+    # STM32_F4 and STM32_WB are library selectors, not compile platforms.
+    if default_microcontroller_library_ready(str(Path('ThirdPartyLibraries') / 'STM32' / 'STM32CubeF0')):
+        platforms.extend(STM32_PLATFORM_VALUES)
+    if default_microcontroller_library_ready(str(Path('ThirdPartyLibraries') / 'esp-idf' / 'tools' / 'idf_tools.py')):
+        platforms.extend(ESP32_PLATFORM_VALUES)
     return platforms
 
 
@@ -920,7 +933,8 @@ def main(argv: list[str] | None = None) -> int:
         warning_items: list[str] = []
         docker_failed = False
         platform_environments: dict[str, dict[str, str]] = {}
-        if not indocker:
+
+        def compile_platforms_on_host(platform_names: list[str]) -> int | None:
             if not in_container:
                 print('-------------------------------------------------------------')
                 print()
@@ -929,7 +943,7 @@ def main(argv: list[str] | None = None) -> int:
                 if cancellation_requested():
                     return cancellation_exit_code()
                 print(f'\n[{stage}]')
-                for platform_name in platforms:
+                for platform_name in platform_names:
                     if cancellation_requested():
                         return cancellation_exit_code()
 
@@ -974,6 +988,12 @@ def main(argv: list[str] | None = None) -> int:
                                 warning_items.append(f'{platform_name}_{mode_name}_{entry.name}({warning_count})')
                             if returncode != 0:
                                 error_items.append(f'{stage}_{platform_name}_{mode_name}_{entry.name}')
+            return None
+
+        if not indocker:
+            host_exit = compile_platforms_on_host(platforms)
+            if host_exit is not None:
+                return host_exit
         else:
             print(f'Image Base     : Compilation Docker with {settings["IMAGEBASE"]}')
             write_log_line(outfile, f'Image Base     : Compilation Docker with {settings["IMAGEBASE"]}')
@@ -981,7 +1001,11 @@ def main(argv: list[str] | None = None) -> int:
             print()
             write_log_line(outfile, '-------------------------------------------------------------')
             filtered_arguments = filter_docker_arguments(argv)
-            for platform_name in platforms:
+            # ESP-IDF tools stay on the host. There is no install_build_ESP32.sh,
+            # so a DOCKER compile still builds ESP32 outside the container.
+            docker_platforms = [name for name in platforms if name not in ESP32_PLATFORM_VALUES]
+            host_platforms = [name for name in platforms if name in ESP32_PLATFORM_VALUES]
+            for platform_name in docker_platforms:
                 if cancellation_requested():
                     return cancellation_exit_code()
                 docker_arguments = [*filtered_arguments, platform_name]
@@ -998,6 +1022,10 @@ def main(argv: list[str] | None = None) -> int:
                     warning_items.extend(docker_warning_items)
                 if returncode != 0 or docker_error_items:
                     docker_failed = True
+            if host_platforms:
+                host_exit = compile_platforms_on_host(host_platforms)
+                if host_exit is not None:
+                    return host_exit
 
         elapsed_text = format_elapsed(start_time)
         
