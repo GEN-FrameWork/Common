@@ -6,7 +6,8 @@
 
 set(CMAKE_CXX_STANDARD 11)
 
-include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_STM32_Features.cmake")
+include("${GEN_DIRECTORY}/Common/CMake/Main/STM32/GEN_Main_STM32_Features.cmake")
+include("${GEN_DIRECTORY}/Common/CMake/Main/ESP32/GEN_Main_ESP32_Features.cmake")
 
 #set(CMAKE_CXX_EXTENSIONS OFF) 
 
@@ -76,27 +77,29 @@ if(COMPILE_FOR_STM32)
 
   # MCU FEATURE options are declared in GEN_Main_STM32_MCU.cmake.
   # STM32 XFile/XDir use the shared FatFs library.
-  set(THIRDPARTYLIBRARIES_FATFS_FEATURE ON CACHE BOOL "FatFs generic FAT filesystem" FORCE)
-
-endif()
-
-
-# FatFs is independent of any one platform. Enable it on a target that
-# provides its own diskio glue. Desktop and ESP32 keep the default OFF.
-option(THIRDPARTYLIBRARIES_FATFS_FEATURE                         "FatFs generic FAT filesystem"                             OFF)
-
-if(THIRDPARTYLIBRARIES_FATFS_FEATURE)
-
-  add_definitions(-DTHIRDPARTYLIBRARIES_FATFS_ACTIVE)
+  # A HAL1 series without a GEN board compiles HAL and CMSIS only.
+  if(NOT GEN_STM32_HAL_ONLY)
+    set(THIRDPARTYLIBRARIES_FATFS_FEATURE ON CACHE BOOL "FatFs generic FAT filesystem" FORCE)
+  endif()
 
 endif()
 
 
 if(COMPILE_FOR_ESP32)
 
-  option(XSLEEP_FEATURE                                         "Sleep functions"                                         ON )
-  option(XSYSTEM_FEATURE                                        "System functions"                                        ON )
-  option(XTRANSLATION_FEATURE                                   "Translation"                                             ON ) 
+  # ESP32 XFile/XDir use the shared FatFs library.
+  set(THIRDPARTYLIBRARIES_FATFS_FEATURE ON CACHE BOOL "FatFs generic FAT filesystem" FORCE)
+
+endif()
+
+
+# FatFs is independent of any one platform. Enable it on a target that
+# provides its own diskio glue. Desktop keeps the default OFF.
+option(THIRDPARTYLIBRARIES_FATFS_FEATURE                         "FatFs generic FAT filesystem"                             OFF)
+
+if(THIRDPARTYLIBRARIES_FATFS_FEATURE)
+
+  add_definitions(-DTHIRDPARTYLIBRARIES_FATFS_ACTIVE)
 
 endif()
 
@@ -1033,6 +1036,113 @@ endif()
 # --------------------------------------------------------------------
 # Data Input/Output     
 
+if(COMPILE_FOR_ESP32)
+
+  # ESP32 peripheral drivers need their bus.
+  if(DIO_STREAMI2C_OLEDDISPLAY_SSD1306_FEATURE OR DIO_STREAMI2C_6AXISTRACKING_LSM303DLHC_FEATURE OR
+     DIO_STREAMI2C_6AXISTRACKING_BMI270_FEATURE OR DIO_STREAMI2C_9AXISTRACKING_MPU9150_FEATURE OR
+     DIO_STREAMI2C_ADDACONVERTER_PCF8591_FEATURE OR DIO_STREAMI2C_AIRQUALITY_CCS811_FEATURE OR
+     DIO_STREAMI2C_EEPROM_24XXX_FEATURE OR DIO_STREAMI2C_GPIO_MCP2317_FEATURE OR
+     DIO_STREAMI2C_GPIO_PCF8574_FEATURE OR DIO_STREAMI2C_LIGHTSENSOR_TSL2561_FEATURE OR
+     DIO_STREAMI2C_PWMCONTROLER_PCA9685_FEATURE OR DIO_STREAMI2C_TEMHUMSENSOR_AM2315_FEATURE OR
+     DIO_STREAMI2C_TEMHUMSENSOR_SHT20_FEATURE OR DIO_STREAMI2C_MONITORGAUGE_LTC2942_FEATURE OR
+     DIO_STREAMI2C_BATTERYCHARGER_BQ24295_FEATURE OR DIO_STREAMI2C_TOUCHSENSOR_AT42QT1060_FEATURE)
+    option(DIO_STREAMI2C_FEATURE                                "Stream I2C"                                              ON )
+  endif()
+
+  if(DIO_STREAMSPI_LCDDISPLAY_PCF8833_FEATURE OR DIO_STREAMSPI_OLEDDISPLAY_SSD1306_FEATURE OR
+     DIO_STREAMSPI_OLEDDISPLAY_SSD1331_FEATURE OR DIO_STREAMSPI_TFTDISPLAY_ILI9341_FEATURE OR
+     DIO_STREAMSPI_TFTDISPLAY_ST7789_FEATURE OR DIO_STREAMSPI_EPAPERDISPLAY_SSD1681_FEATURE OR
+     DIO_STREAMSPI_GPIO_MCP23S17_FEATURE OR DIO_STREAMSPI_TOUCHSCREEN_STMPE610_FEATURE)
+    option(DIO_STREAMSPI_FEATURE                                "Stream SPI"                                              ON )
+  endif()
+
+  if(DIO_STREAMI2C_OLEDDISPLAY_SSD1306_FEATURE OR DIO_STREAMSPI_LCDDISPLAY_PCF8833_FEATURE OR
+     DIO_STREAMSPI_OLEDDISPLAY_SSD1306_FEATURE OR DIO_STREAMSPI_OLEDDISPLAY_SSD1331_FEATURE OR
+     DIO_STREAMSPI_TFTDISPLAY_ILI9341_FEATURE OR DIO_STREAMSPI_TFTDISPLAY_ST7789_FEATURE OR
+     DIO_STREAMSPI_EPAPERDISPLAY_SSD1681_FEATURE)
+    option(DIO_DISPLAYDEVICE_FEATURE                            "Display Device"                                          ON )
+  endif()
+
+  # DIOSTREAMSPI references DIOGPIO.
+  if(DIO_DISPLAYDEVICE_FEATURE OR DIO_STREAMSPI_FEATURE OR DIO_LEDNEOPIXELWS2812B_FEATURE)
+    option(DIO_GPIO_FEATURE                                     "GPIO"                                                    ON )
+  endif()
+
+  # Deferred GPIO interrupts run from the cooperative threads.
+  if(DIO_GPIO_FEATURE)
+    option(XSLEEP_FEATURE                                       "Sleep functions"                                         ON )
+  endif()
+
+  # DIOURL resolves names through DIODNSRESOLVER.
+  if(DIO_WIFIMANAGERMODE_FEATURE OR DIO_STREAMWIFI_FEATURE OR DIO_STREAMTCPIP_FEATURE OR
+     DIO_STREAMUDP_FEATURE OR DIO_STREAMICMP_FEATURE OR DIO_STREAMTLS_FEATURE OR
+     DIO_STREAMTLS12_FEATURE OR DIO_STREAMWEBSOCKET_FEATURE OR DIO_DNSRESOLVER_FEATURE OR
+     DIO_DNSPROTOCOL_MITM_SERVER OR DIO_DYNDNS_FEATURE OR DIO_WEBCLIENT_FEATURE OR
+     DIO_WEBSERVER_FEATURE OR DIO_PING_FEATURE OR DIO_PUBLICINTERNETIP_FEATURE OR
+     DIO_CHECKCONNECTIONS_FEATURE OR DIO_NETWORKTIMEPROTOCOL_FEATURE OR DIO_WAKEONLAN_FEATURE OR
+     DIO_SMTP_FEATURE OR DIO_SNMP_FEATURE OR DIO_ALERTS_FEATURE OR DIO_PROTOCOL_FEATURE OR
+     DIO_PROTOCOL_CLI_FEATURE OR DIO_PROTOCOL_CLI_BUS_FEATURE OR DIO_IEC60870_5_FEATURE)
+    set(DIO_DNSRESOLVER_FEATURE ON CACHE BOOL "DNS Resolver" FORCE)
+    option(DIO_FEATURE                                          "Input/Output"                                            ON )
+
+    # Network modules format dates with XDATETIME, which uses the GEN translations.
+    set(XTRANSLATION_GEN_FEATURE ON CACHE BOOL "Translation GEN" FORCE)
+  else()
+    set(DIO_DNSRESOLVER_FEATURE OFF CACHE BOOL "DNS Resolver" FORCE)
+  endif()
+
+  if(DIO_DYNDNS_FEATURE)
+    option(DIO_PUBLICINTERNETIP_FEATURE                         "Public Internet IP"                                      ON )
+  endif()
+
+  if(DIO_PUBLICINTERNETIP_FEATURE)
+    option(DIO_STREAMTLS_FEATURE                                "Data Input/Output Stream TLS"                            ON )
+  endif()
+
+  if(DIO_STREAMTLS_FEATURE)
+    option(DIO_STREAMTLS12_FEATURE                              "TLS 1.2 (RFC 5246)"                                      ON )
+
+    # Post-quantum algorithms need more memory than a typical ESP32 has free.
+    option(CIPHER_ASYMMETRIC_MLKEM768_FEATURE                   "Cipher Asimetric ML-KEM-768"                             OFF)
+    option(CIPHER_ASYMMETRIC_MLKEM1024_FEATURE                  "Cipher Asimetric ML-KEM-1024"                            OFF)
+    option(CIPHER_ASYMMETRIC_MLDSA44_FEATURE                    "Cipher Asimetric ML-DSA-44"                              OFF)
+    option(CIPHER_ASYMMETRIC_MLDSA65_FEATURE                    "Cipher Asimetric ML-DSA-65"                              OFF)
+    option(CIPHER_ASYMMETRIC_MLDSA87_FEATURE                    "Cipher Asimetric ML-DSA-87"                              OFF)
+    option(CIPHER_ASYMMETRIC_SLHDSA_FEATURE                     "Cipher Asimetric SLH-DSA-SHA2-128s"                      OFF)
+  else()
+    option(DIO_STREAMTLS12_FEATURE                              "TLS 1.2 (RFC 5246)"                                      OFF)
+  endif()
+
+  if(DIO_SNMP_FEATURE)
+    option(DIO_STREAMUDP_FEATURE                                "Stream UDP"                                              ON )
+  endif()
+
+  if(DIO_WEBSERVER_FEATURE)
+    set(XLOG_FEATURE ON CACHE BOOL "LOG File" FORCE)
+  endif()
+
+  if(DIO_STREAMBLUETOOTHLE_FEATURE)
+    set(XUUID_FEATURE ON CACHE BOOL "UUID functions" FORCE)
+  endif()
+
+  option(ESP32_SNTP_FEATURE                                   "ESP32 SNTP clock synchronization"                        OFF)
+
+  if(ESP32_SNTP_FEATURE)
+    add_definitions(-DESP32_SNTP_ACTIVE)
+  endif()
+
+  if(DIO_WIFIMANAGERMODE_FEATURE OR DIO_STREAMWIFI_FEATURE OR DIO_STREAMTCPIP_FEATURE OR
+     DIO_STREAMUDP_FEATURE OR DIO_STREAMICMP_FEATURE OR DIO_STREAMTLS_FEATURE OR
+     DIO_STREAMBLUETOOTH_FEATURE OR DIO_STREAMBLUETOOTHLE_FEATURE OR
+     DIO_GPIO_FEATURE OR DIO_DISPLAYDEVICE_FEATURE OR DIO_STREAMUART_FEATURE OR
+     DIO_STREAMI2C_FEATURE OR DIO_STREAMSPI_FEATURE OR DIO_STREAMUSB_FEATURE OR
+     DIO_LEDNEOPIXELWS2812B_FEATURE)
+    option(DIO_FEATURE                                          "Input/Output"                                            ON )
+  endif()
+
+endif()
+
 if(DIO_FEATURE)
 
   add_definitions(-DDIO_ACTIVE)
@@ -1570,7 +1680,8 @@ if(DIO_FEATURE)
      DIO_STREAMBLUETOOTHLE_FEATURE  OR  
      DIO_STREAMSPI_FEATURE          OR  
      DIO_STREAMI2C_FEATURE          OR
-     DIO_STREAMWEBSOCKET_FEATURE) 
+     DIO_STREAMWEBSOCKET_FEATURE    OR
+     (COMPILE_FOR_ESP32 AND (DIO_STREAMTCPIP_FEATURE OR DIO_STREAMWIFI_FEATURE))) 
   
   
     option(DIO_STREAM_FEATURE                                     "Stream"                                                  ON )
@@ -2681,7 +2792,7 @@ endif()
 if(THIRDPARTYLIBRARIES_FFMPEG_FEATURE)
 
   add_definitions(-DTHIRDPARTYLIBRARIES_FFMPEG_ACTIVE)
-  # Paths resolved in GEN_Main_FFmpeg.cmake; sources added in GEN_Main_Sources_ThirdPartyLibraries.cmake.
+  # Paths and sources are resolved in GEN_Main_Sources_ThirdPartyLibraries.cmake.
 
 endif()
 

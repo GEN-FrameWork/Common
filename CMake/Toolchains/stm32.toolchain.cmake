@@ -66,9 +66,6 @@ find_program(CMAKE_OBJDUMP NAMES arm-none-eabi-objdump HINTS "${_GEN_STM32_BIN_D
 find_program(CMAKE_SIZE    NAMES arm-none-eabi-size    HINTS "${_GEN_STM32_BIN_DIR}" NO_DEFAULT_PATH)
 find_program(CMAKE_RANLIB  NAMES arm-none-eabi-ranlib  HINTS "${_GEN_STM32_BIN_DIR}" NO_DEFAULT_PATH)
 
-message(STATUS "[ GEN STM32 ] toolchain C=${CMAKE_C_COMPILER}")
-message(STATUS "[ GEN STM32 ] toolchain CXX=${CMAKE_CXX_COMPILER}")
-
 unset(_GEN_STM32_HINTS)
 unset(_GEN_STM32_ARM_DIRS)
 unset(_GEN_STM32_CUBECLT_DIRS)

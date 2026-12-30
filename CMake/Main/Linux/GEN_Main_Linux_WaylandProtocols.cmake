@@ -1,5 +1,5 @@
 # --------------------------------------------------------------------
-# GEN_Main_WaylandProtocols.cmake
+# GEN_Main_Linux_WaylandProtocols.cmake
 # Main: Linux Wayland protocol code generation
 # --------------------------------------------------------------------
 

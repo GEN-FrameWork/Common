@@ -24,9 +24,8 @@
 #   4. USE_CLANG_COMPILER_FEATURE (option/cache) if already defined
 #   5. Default: seed Clang on Windows/Linux host targets (matches typical app ON)
 #
-# Android / STM32: do not replace the NDK/embedded toolchain; seed the
-# Android NDK or STM32 Arm GNU toolchain file when GEN_DIRECTORY is set.
-# ESP32: do not seed host Clang; the ESP-IDF toolchain stays in GEN_Main.
+# Android / STM32 / ESP32: do not replace the NDK/embedded toolchain; seed the
+# Android NDK, STM32 Arm GNU or ESP32 ESP-IDF toolchain file when GEN_DIRECTORY is set.
 #
 # Not wired into apps yet — include manually when ready.
 # --------------------------------------------------------------------
@@ -64,6 +63,8 @@ if("${TARGET}" STREQUAL "")
     set(TARGET "STM32")
   elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Ss][Tt][Mm]32([/\\\\]|$)")
     set(TARGET "STM32")
+  elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Mm]icroprocessors[/\\\\][Ee][Ss][Pp]32([/\\\\]|$)")
+    set(TARGET "ESP32")
   elseif("${CMAKE_BINARY_DIR}" MATCHES "[/\\\\][Ee][Ss][Pp]32([/\\\\]|$)")
     set(TARGET "ESP32")
   endif()
@@ -192,7 +193,6 @@ if("${TARGET}" STREQUAL "STM32")
         ABSOLUTE)
       if(EXISTS "${_GEN_PRE_STM32_TOOLCHAIN}")
         set(CMAKE_TOOLCHAIN_FILE "${_GEN_PRE_STM32_TOOLCHAIN}" CACHE FILEPATH "STM32 Arm GNU toolchain" FORCE)
-        message(STATUS "[ GEN PreProject ] STM32 CMAKE_TOOLCHAIN_FILE → ${CMAKE_TOOLCHAIN_FILE}")
       else()
         message(FATAL_ERROR "[ GEN PreProject ] STM32 toolchain file not found: ${_GEN_PRE_STM32_TOOLCHAIN}")
       endif()
@@ -201,7 +201,6 @@ if("${TARGET}" STREQUAL "STM32")
     endif()
   endif()
 
-  message(STATUS "[ GEN PreProject ] STM32 target — host compiler seeding skipped (Arm GNU toolchain).")
   unset(_GEN_PRE_STM32_TOOLCHAIN)
   unset(_GEN_PRE_USE_CLANG_EXTCFG)
   unset(_GEN_PRE_WANT_CLANG)
@@ -213,11 +212,44 @@ endif()
 
 
 # --------------------------------------------------------------------
-# ESP32: leave to GEN_Main_Compiler_* after project()
+# ESP32: seed ESP-IDF toolchain file before project(); do not seed host Clang.
+# One build dir is used: CMake/Build/Microprocessors/ESP32. Compile on the
+# host where INSTALL ESP_IDF_TOOLCHAIN ran. Switching Windows <-> Linux/WSL
+# requires deleting that directory so CMake can write a new cache.
 # --------------------------------------------------------------------
 
 if("${TARGET}" STREQUAL "ESP32")
-  message(STATUS "[ GEN PreProject ] ESP32 — embedded toolchain left to GEN_Main (no host Clang seed).")
+
+  if(DEFINED GEN_DIRECTORY AND NOT "${GEN_DIRECTORY}" STREQUAL "")
+    get_filename_component(_GEN_PRE_ESP32_GEN_DIRECTORY "${GEN_DIRECTORY}" ABSOLUTE)
+    set(GEN_DIRECTORY "${_GEN_PRE_ESP32_GEN_DIRECTORY}" CACHE PATH "GEN framework root" FORCE)
+  endif()
+
+  if(NOT CMAKE_TOOLCHAIN_FILE OR "${CMAKE_TOOLCHAIN_FILE}" STREQUAL "")
+    if(DEFINED GEN_DIRECTORY AND NOT "${GEN_DIRECTORY}" STREQUAL "")
+      get_filename_component(_GEN_PRE_ESP32_TOOLCHAIN
+        "${GEN_DIRECTORY}/Common/CMake/Toolchains/esp32.toolchain.cmake"
+        ABSOLUTE)
+      if(EXISTS "${_GEN_PRE_ESP32_TOOLCHAIN}")
+        set(CMAKE_TOOLCHAIN_FILE "${_GEN_PRE_ESP32_TOOLCHAIN}" CACHE FILEPATH "ESP32 ESP-IDF toolchain" FORCE)
+        message(STATUS "[ GEN PreProject ] ESP32 CMAKE_TOOLCHAIN_FILE → ${CMAKE_TOOLCHAIN_FILE}")
+      else()
+        message(FATAL_ERROR "[ GEN PreProject ] ESP32 toolchain file not found: ${_GEN_PRE_ESP32_TOOLCHAIN}")
+      endif()
+    else()
+      message(FATAL_ERROR "[ GEN PreProject ] ESP32 requires GEN_DIRECTORY so the ESP-IDF toolchain file can be located before project().")
+    endif()
+  endif()
+
+  # The chip flag decides the ESP-IDF toolchain, so resolve it before project().
+  if(DEFINED GEN_DIRECTORY AND NOT "${GEN_DIRECTORY}" STREQUAL "")
+    set(GEN_ESP32_MCU_SELECT_ONLY TRUE)
+    include("${GEN_DIRECTORY}/Common/CMake/Main/ESP32/GEN_Main_ESP32_MCU.cmake")
+    unset(GEN_ESP32_MCU_SELECT_ONLY)
+  endif()
+
+  message(STATUS "[ GEN PreProject ] ESP32 target — host compiler seeding skipped (ESP-IDF toolchain).")
+  unset(_GEN_PRE_ESP32_TOOLCHAIN)
   unset(_GEN_PRE_USE_CLANG_EXTCFG)
   unset(_GEN_PRE_WANT_CLANG)
   unset(_GEN_PRE_COMPILER_ALREADY_SET)

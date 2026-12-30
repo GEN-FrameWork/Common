@@ -7,6 +7,37 @@
 # FatFs sources come from GEN_Main_Sources_ThirdPartyLibraries.cmake.
 # --------------------------------------------------------------------
 
+if(GEN_STM32_HAL_ONLY)
+  list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_STARTUP_FILE}")
+  list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_SYSTEM_FILE}")
+  list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_BOARD_SOURCE}")
+  list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_SYSCALLS_SOURCE}")
+  foreach(_GEN_STM32_HAL_UNIT
+      hal
+      hal_cortex
+      hal_rcc
+      hal_rcc_ex
+      hal_gpio
+      hal_dma
+      hal_uart
+      hal_uart_ex
+      hal_pwr
+      hal_pwr_ex
+      hal_flash
+      hal_flash_ex
+      hal_exti
+      hal_i2c
+      hal_i2c_ex
+      hal_spi
+      hal_spi_ex)
+    set(_GEN_STM32_HAL_SOURCE "${GEN_DIRECTORY_STM32CUBE_HAL}/Src/${GEN_STM32_HAL_PREFIX}_${_GEN_STM32_HAL_UNIT}.c")
+    if(EXISTS "${_GEN_STM32_HAL_SOURCE}")
+      list(APPEND GEN_SOURCES_MODULES_LIST "${_GEN_STM32_HAL_SOURCE}")
+    endif()
+  endforeach()
+  return()
+endif()
+
 list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_STARTUP_FILE}")
 list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_SYSTEM_FILE}")
 list(APPEND GEN_SOURCES_MODULES_LIST "${GEN_STM32_BOARD_SOURCE}")

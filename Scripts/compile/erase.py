@@ -32,7 +32,7 @@ from internal.shared import (
 # where erase.py itself is being run from.
 BUILD_ROOTS = ('Windows', 'Linux', 'Android', 'Microprocessors')
 
-PLATFORM_VALUES = {'INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64', 'STM32'}
+PLATFORM_VALUES = {'INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64', 'STM32', 'ESP32'}
 MODE_VALUES = {'DEBUG', 'RELEASE'}
 
 
@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         allplatforms = not platforms
         allmodes = not modes
         if not platforms:
-            platforms = ['INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64', 'STM32']
+            platforms = ['INTEL32', 'INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64', 'ANDROID32', 'ANDROID64', 'STM32', 'ESP32']
         if not modes:
             modes = ['DEBUG', 'RELEASE']
 

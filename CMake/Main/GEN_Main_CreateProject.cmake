@@ -14,7 +14,17 @@ endif()
 
 if(COMPILE_FOR_ESP32)
 
-  # idf_component_register(SRCS "hello_world_main.c"  INCLUDE_DIRS "")
+  if(APPMODE_LIBRARY_STATIC_FEATURE OR APPMODE_LIBRARY_DINAMIC_FEATURE)
+    message(FATAL_ERROR "[ GEN ESP32 ] APPMODE_LIBRARY_STATIC_FEATURE and APPMODE_LIBRARY_DINAMIC_FEATURE are not supported on ESP32.")
+  endif()
+
+  include("${GEN_DIRECTORY}/Common/CMake/Main/ESP32/GEN_Main_ESP32_Components.cmake")
+  include("${GEN_DIRECTORY}/Common/CMake/Main/ESP32/GEN_Main_ESP32_IDF.cmake")
+
+  include("${GEN_DIRECTORY}/Common/CMake/Main/ESP32/GEN_Main_ESP32_Flash.cmake")
+
+  string(REPLACE ";" ", " _GEN_ESP32_COMPONENTS_TEXT "${GEN_ESP32_COMPONENTS}")
+  message(STATUS "[ GEN ESP32 components: ${_GEN_ESP32_COMPONENTS_TEXT} ]")
 
 else()
 
@@ -68,7 +78,9 @@ else()
 
   else()  
 
-   
+    if(COMPILE_FOR_STM32)
+      include("${GEN_DIRECTORY}/Common/CMake/Main/STM32/GEN_Main_STM32_HAL.cmake")
+    endif()
     
     add_executable(${CMAKE_PROJECT_NAME} ${GEN_SOURCES_MODULES_LIST})
     
@@ -100,10 +112,12 @@ if(COMPILE_FOR_STM32)
 
   set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES SUFFIX ".elf")
 
+  include("${GEN_DIRECTORY}/Common/CMake/Main/STM32/GEN_Main_STM32_HALBuild.cmake")
+
   add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
                      COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex
                      COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
                      COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
-                     COMMENT "STM32: generating ${CMAKE_PROJECT_NAME}.hex/.bin")
+                     COMMENT "[ GEN STM32 ] Generating ${CMAKE_PROJECT_NAME}.hex/.bin")
 
 endif()

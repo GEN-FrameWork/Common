@@ -34,16 +34,6 @@ include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_SetDirectories.cmake")
 
 
 # --------------------------------------------------------------------
-# FatFs: generic FAT library, enabled by THIRDPARTYLIBRARIES_FATFS_FEATURE
-include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_FatFs.cmake")
-
-
-# --------------------------------------------------------------------
-# FFmpeg: build from vendored sources into the app binary dir
-include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_FFmpeg.cmake")
-
-
-# --------------------------------------------------------------------
 # Set Enviroment
 include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_Environment.cmake")
 
@@ -83,7 +73,7 @@ endif()
 # --------------------------------------------------------------------
 if(COMPILE_FOR_LINUX)
 
-  include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_WaylandProtocols.cmake")
+  include("${GEN_DIRECTORY}/Common/CMake/Main/Linux/GEN_Main_Linux_WaylandProtocols.cmake")
   include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_Sources_Linux.cmake")
 
 endif()

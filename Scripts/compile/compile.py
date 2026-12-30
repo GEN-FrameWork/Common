@@ -41,10 +41,11 @@ WINDOWS_NATIVE_PLATFORM_VALUES = ('INTEL32', 'INTEL64')
 LINUX_NATIVE_PLATFORM_VALUES = ('INTEL64', 'ARM32', 'ARM64', 'RPI32', 'RPI64')
 ANDROID_PLATFORM_VALUES = ('ANDROID32', 'ANDROID64')
 STM32_PLATFORM_VALUES = ('STM32',)
+ESP32_PLATFORM_VALUES = ('ESP32',)
 # Back-compat aliases used by comments / callers that still name the old tuples.
 WINDOWS_PLATFORM_VALUES = WINDOWS_NATIVE_PLATFORM_VALUES + ANDROID_PLATFORM_VALUES
 LINUX_PLATFORM_VALUES = LINUX_NATIVE_PLATFORM_VALUES + ANDROID_PLATFORM_VALUES
-KNOWN_PLATFORM_VALUES = set(WINDOWS_NATIVE_PLATFORM_VALUES) | set(LINUX_NATIVE_PLATFORM_VALUES) | set(ANDROID_PLATFORM_VALUES) | set(STM32_PLATFORM_VALUES)
+KNOWN_PLATFORM_VALUES = set(WINDOWS_NATIVE_PLATFORM_VALUES) | set(LINUX_NATIVE_PLATFORM_VALUES) | set(ANDROID_PLATFORM_VALUES) | set(STM32_PLATFORM_VALUES) | set(ESP32_PLATFORM_VALUES)
 MODE_VALUES = {'DEBUG', 'RELEASE'}
 USE_CLANG_VALUES = {'CLANG', 'NOTCLANG'}
 MEMORY_VALUES = {'MEMCTRL', 'NOTMEMCTRL'}
@@ -187,6 +188,7 @@ def supported_platform_values() -> tuple[str, ...]:
     if android_sdk_ndk_ready_for_host():
         values.extend(ANDROID_PLATFORM_VALUES)
     values.extend(STM32_PLATFORM_VALUES)
+    values.extend(ESP32_PLATFORM_VALUES)
     return tuple(values)
 
 
@@ -416,6 +418,65 @@ def load_vs_environment_for_platform(
         if temp_json.exists():
             temp_json.unlink()
 
+
+
+def load_esp32_environment(common_root: Path) -> dict[str, str]:
+    """Return the ESP-IDF toolchain environment exported by idf_tools.py."""
+    idf_path = common_root.parent / 'ThirdPartyLibraries' / 'esp-idf'
+    idf_tools = idf_path / 'tools' / 'idf_tools.py'
+    if not idf_tools.is_file():
+        raise FileNotFoundError(f'ESP-IDF not found: {idf_path}')
+
+    environment = os.environ.copy()
+    environment['IDF_PATH'] = str(idf_path)
+    environment['PYTHONDONTWRITEBYTECODE'] = '1'
+    if not environment.get('IDF_TOOLS_PATH'):
+        environment['IDF_TOOLS_PATH'] = str(Path.home() / '.espressif')
+    # Use the Python environment of this ESP-IDF release.
+    environment.pop('IDF_PYTHON_ENV_PATH', None)
+
+    completed = subprocess.run(
+        [sys.executable, str(idf_tools), '--idf-path', str(idf_path),
+         'export', '--format', 'key-value', '--prefer-system'],
+        cwd=idf_path,
+        env=environment,
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+    )
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or completed.stdout.strip()
+        raise RuntimeError(
+            f'ESP-IDF environment export failed: {detail}. '
+            'Run INSTALL ESP_IDF_TOOLCHAIN from Common/Scripts/install.'
+        )
+
+    exported: dict[str, str] = {}
+    for line in completed.stdout.splitlines():
+        key, separator, value = line.partition('=')
+        if separator and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key):
+            exported[key] = value
+
+    deactivate_file = exported.pop('IDF_DEACTIVATE_FILE_PATH', '')
+    if deactivate_file:
+        Path(deactivate_file).unlink(missing_ok=True)
+    # Keep the same build setup as the esp32 preset.
+    exported.pop('IDF_CCACHE_ENABLE', None)
+
+    if not exported.get('IDF_PYTHON_ENV_PATH'):
+        raise RuntimeError(
+            'ESP-IDF Python environment not found. '
+            'Run INSTALL ESP_IDF_TOOLCHAIN from Common/Scripts/install.'
+        )
+
+    prefix = [part for part in exported.pop('PATH', '').split(os.pathsep)
+              if part and '$PATH' not in part and '%PATH%' not in part]
+    environment.update(exported)
+    environment['PATH'] = os.pathsep.join([*prefix, environment.get('PATH', '')])
+    environment['IDF_COMPONENT_MANAGER'] = '0'
+    return environment
 
 
 def build_android_cmake_arguments(common_root: Path, target: str) -> list[str]:
@@ -873,7 +934,18 @@ def main(argv: list[str] | None = None) -> int:
                         return cancellation_exit_code()
 
                     platform_environment = None
-                    if os.name == 'nt':
+                    if platform_name in ESP32_PLATFORM_VALUES:
+                        platform_environment = platform_environments.get(platform_name)
+                        if platform_environment is None:
+                            try:
+                                platform_environment = load_esp32_environment(common_root)
+                            except (OSError, RuntimeError) as exc:
+                                print(f'[Error] {exc}')
+                                write_log_line(outfile, f'[Error] {exc}')
+                                error_items.append(f'{stage}_{platform_name}_ENVIRONMENT')
+                                continue
+                            platform_environments[platform_name] = platform_environment
+                    elif os.name == 'nt':
                         platform_environment = platform_environments.get(platform_name)
                         if platform_environment is None:
                             platform_environment = os.environ.copy()

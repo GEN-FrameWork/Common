@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GEN Framework installer — INSTALL / UPDATE commands (GitLab HTTPS)."""
+"""GEN Framework installer — INSTALL / UPDATE / CHECK commands (GitLab HTTPS)."""
 
 from __future__ import annotations
 
@@ -30,6 +30,50 @@ GEN_REPO_URL = f"{GITLAB_GROUP}/gen.git"
 ANDROID_TARGET = "ANDROID_NDK-SDK"
 ANDROID_SCRIPT_REL = Path("Common") / "Scripts" / "android_ndk-sdk"
 ARM_GNU_TARGET = "ARM_GNU_TOOLCHAIN"
+ESP_IDF_TARGET = "ESP_IDF_TOOLCHAIN"
+MICROCONTROLER_SCRIPT_REL = Path("Common") / "Scripts" / "MicroControler"
+GEN_DEFAULT_MICROCONTROLLERS = (
+    "ESP32",
+    "STM32_F0",
+    "STM32_F4",
+    "STM32_WB",
+)
+MICROCONTROLER_SELECTORS = (
+    "STM32",
+    "ESP32",
+    "STM32_C0",
+    "STM32_F0",
+    "STM32_F1",
+    "STM32_F2",
+    "STM32_F3",
+    "STM32_F4",
+    "STM32_F7",
+    "STM32_G0",
+    "STM32_G4",
+    "STM32_H5",
+    "STM32_H7",
+    "STM32_H7RS",
+    "STM32_L0",
+    "STM32_L1",
+    "STM32_L4",
+    "STM32_L5",
+    "STM32_N6",
+    "STM32_U0",
+    "STM32_U3",
+    "STM32_U5",
+    "STM32_WB",
+    "STM32_WB0",
+    "STM32_WBA",
+    "STM32_WL",
+    "STM32_WL3",
+)
+ESP_IDF_REL = Path("ThirdPartyLibraries") / "esp-idf"
+ESP_IDF_TOOLS_REL = Path("tools") / "idf_tools.py"
+ESP_IDF_VERSION_REL = Path("tools") / "cmake" / "version.cmake"
+ESP_IDF_COMPILERS = (
+    "xtensa-esp-elf-gcc",
+    "riscv32-esp-elf-gcc",
+)
 COMPILE_SCRIPT_REL = Path("Common") / "Scripts" / "compile"
 LISTAPP_NAME = "listapp.txt"
 
@@ -58,10 +102,13 @@ Commands (uppercase):
       Create <absolute_path> if needed, clone develop of all gen_framework
       repositories over HTTPS from GitLab, ensure user write permissions on
       the whole tree, then install the host Android SDK/NDK into
-      ThirdPartyLibraries (non-interactive licenses).
+      ThirdPartyLibraries (non-interactive licenses), then install the
+      default microcontroller libraries: ESP32, STM32_F0, STM32_F4 and
+      STM32_WB.
 
   INSTALL GEN_NOTANDROID <absolute_path>
-      Same as INSTALL GEN but skips the Android SDK/NDK step.
+      Same as INSTALL GEN but skips the Android SDK/NDK step. The default
+      microcontroller libraries are still installed.
 
   UPDATE GEN <absolute_path>
       Require that <absolute_path> already exists, then git pull develop on
@@ -85,6 +132,25 @@ Commands (uppercase):
       into ThirdPartyLibraries. The absolute_path is the GEN tree, used only
       to confirm the framework install.
 
+  INSTALL ESP_IDF_TOOLCHAIN <absolute_path>
+      Install the host ESP-IDF tools used by TARGET=ESP32: the Xtensa and
+      RISC-V cross compilers and the ESP-IDF Python environment. If
+      <absolute_path>/ThirdPartyLibraries/esp-idf is missing, the
+      microcontroller library installer downloads that release first. The
+      tools stay on the host under IDF_TOOLS_PATH (default ~/.espressif);
+      they are not copied into ThirdPartyLibraries. ESP32 output stays in
+      CMake/Build/Microprocessors/ESP32. Load the tools for a shell session
+      with the export script of that ESP-IDF release.
+
+  INSTALL|UPDATE|CHECK STM32|ESP32|STM32_<series> <absolute_path>
+      Install, refresh or validate microcontroller libraries in
+      <absolute_path>/ThirdPartyLibraries. STM32 selects every supported
+      STM32 HAL1 package. ESP32 selects esp-idf. STM32_F0 and the other
+      STM32_<series> selectors choose one HAL1 package. Uses
+      Common/Scripts/MicroControler from that tree. HAL2 packages are not
+      installed. INSTALL GEN, with no other selector, installs ESP32,
+      STM32_F0, STM32_F4 and STM32_WB.
+
   COMPILE EXAMPLES|TESTS|UTILITIES|ALL <absolute_path>
       Compile selected applications from listapp.txt via Common/Scripts/compile
       (compile.bat / compile.bash). On Linux, compile is invoked with DOCKER.
@@ -98,6 +164,11 @@ Examples:
             install.bat UPDATE GEN C:/GENFrameWork
             install.bat INSTALL ANDROID_NDK-SDK C:/GENFrameWork
             install.bat INSTALL ARM_GNU_TOOLCHAIN C:/GENFrameWork
+            install.bat INSTALL ESP_IDF_TOOLCHAIN C:/GENFrameWork
+            install.bat INSTALL STM32 C:/GENFrameWork
+            install.bat INSTALL STM32_F0 C:/GENFrameWork
+            install.bat INSTALL ESP32 C:/GENFrameWork
+            install.bat CHECK STM32 C:/GENFrameWork
             install.bat COMPILE EXAMPLES C:/GENFrameWork
             install.bat COMPILE TESTS C:/GENFrameWork
             install.bat COMPILE UTILITIES C:/GENFrameWork
@@ -107,6 +178,11 @@ Examples:
             install.bash UPDATE GEN /home/[user]/genframework
             install.bash INSTALL ANDROID_NDK-SDK /home/[user]/genframework
             install.bash INSTALL ARM_GNU_TOOLCHAIN /home/[user]/genframework
+            install.bash INSTALL ESP_IDF_TOOLCHAIN /home/[user]/genframework
+            install.bash INSTALL STM32 /home/[user]/genframework
+            install.bash INSTALL STM32_F0 /home/[user]/genframework
+            install.bash INSTALL ESP32 /home/[user]/genframework
+            install.bash CHECK STM32 /home/[user]/genframework
             install.bash COMPILE EXAMPLES /home/[user]/genframework
             install.bash COMPILE ALL /home/[user]/genframework
 
@@ -276,9 +352,11 @@ def install_gen(root: Path, *, install_android: bool = True) -> None:
     ensure_tree_writable(root)
     if install_android:
         install_android_ndk_sdk(root)
-        print(f"{operation} completed (repos + Android NDK/SDK): {root}")
+    install_gen_default_microcontrollers(root)
+    if install_android:
+        print(f"{operation} completed (repos + Android NDK/SDK + default microcontrollers): {root}")
     else:
-        print(f"{operation} completed (repos only, no Android NDK/SDK): {root}")
+        print(f"{operation} completed (repos + default microcontrollers, no Android NDK/SDK): {root}")
 
 
 def update_gen(root: Path) -> None:
@@ -397,6 +475,59 @@ def ensure_windows_user_path(bin_dir: Path) -> None:
     subprocess.run(["setx", "Path", new_user_path], check=False)
 
 
+def microcontroler_installer_script(root: Path) -> Path:
+    folder = root / MICROCONTROLER_SCRIPT_REL
+    if os.name == "nt":
+        return folder / "microcontroler.bat"
+    return folder / "microcontroler.bash"
+
+
+def is_microcontroler_selector(target: str) -> bool:
+    return target in MICROCONTROLER_SELECTORS
+
+
+def install_gen_default_microcontrollers(root: Path) -> None:
+    print()
+    print("INSTALL GEN default microcontrollers: " + ", ".join(GEN_DEFAULT_MICROCONTROLLERS))
+    for selector in GEN_DEFAULT_MICROCONTROLLERS:
+        run_microcontroler(root, "INSTALL", selector)
+
+
+def run_microcontroler(root: Path, command: str, selector: str) -> None:
+    third_party = root / "ThirdPartyLibraries"
+    if not third_party.is_dir():
+        fail(
+            f"ThirdPartyLibraries not found under '{root}'. "
+            "Run INSTALL GEN first (or pass a framework tree that already has it)."
+        )
+
+    script = microcontroler_installer_script(root)
+    if not script.is_file():
+        fail(
+            f"MicroControler installer script not found: {script}. "
+            "Ensure Common/Scripts/MicroControler is present in that tree."
+        )
+
+    host = "Windows" if os.name == "nt" else "Linux"
+    print()
+    print(f"{command} {selector} ({host}) -> {third_party}", flush=True)
+    print(f"  using {script}", flush=True)
+    print()
+
+    script_args = [command, selector, str(root)]
+    if os.name == "nt":
+        cmd = ["cmd", "/c", str(script), *script_args]
+    else:
+        cmd = ["bash", str(script), *script_args]
+
+    result = subprocess.run(cmd, cwd=str(script.parent))
+    if result.returncode != 0:
+        fail(f"{command} {selector} failed with exit code {result.returncode}.")
+
+    print()
+    print(f"{command} {selector} completed: {third_party}")
+
+
 def install_arm_gnu_toolchain(root: Path) -> None:
     if not root.is_dir():
         fail(
@@ -473,6 +604,174 @@ def install_arm_gnu_toolchain(root: Path) -> None:
             "INSTALL ARM_GNU_TOOLCHAIN completed. "
             "Open a new terminal so PATH includes arm-none-eabi-gcc."
         )
+
+
+def esp_idf_version(idf_path: Path) -> str:
+    version_file = idf_path / ESP_IDF_VERSION_REL
+    if not version_file.is_file():
+        fail(f"ESP-IDF version file not found: {version_file}")
+    text = version_file.read_text(encoding="utf-8")
+    parts: list[str] = []
+    for field in ("MAJOR", "MINOR", "PATCH"):
+        match = re.search(rf"set\(IDF_VERSION_{field}\s+(\d+)\)", text)
+        if match is None:
+            fail(f"unable to read IDF_VERSION_{field} from {version_file}")
+        parts.append(match.group(1))
+    return "v" + ".".join(parts)
+
+
+def esp_idf_submodules(idf_path: Path) -> list[Path]:
+    """Return every submodule folder declared by .gitmodules, nested ones included."""
+    gitmodules = idf_path / ".gitmodules"
+    if not gitmodules.is_file():
+        return []
+    found: list[Path] = []
+    pattern = re.compile(r"^\s*path\s*=\s*(\S+)\s*$", re.MULTILINE)
+    for relative in pattern.findall(gitmodules.read_text(encoding="utf-8")):
+        folder = idf_path / relative
+        found.append(folder)
+        found.extend(esp_idf_submodules(folder))
+    return found
+
+
+def check_esp_idf(idf_path: Path) -> str:
+    if not idf_path.is_dir():
+        fail(
+            f"ESP-IDF folder not found: '{idf_path}'. "
+            "Run INSTALL GEN first (or pass a framework tree that already has ThirdPartyLibraries/esp-idf)."
+        )
+    tools = idf_path / ESP_IDF_TOOLS_REL
+    if not tools.is_file():
+        fail(f"ESP-IDF tools installer not found: {tools}")
+
+    version = esp_idf_version(idf_path)
+    submodules = esp_idf_submodules(idf_path)
+    if not submodules:
+        fail(f"no ESP-IDF submodules declared in {idf_path / '.gitmodules'}")
+    missing = [
+        folder.relative_to(idf_path).as_posix()
+        for folder in submodules
+        if not folder.is_dir() or not any(folder.iterdir())
+    ]
+    if missing:
+        fail(
+            f"ESP-IDF {version} is incomplete. Missing submodules under {idf_path}:\n  "
+            + "\n  ".join(missing)
+        )
+    return version
+
+
+def esp_idf_environment(idf_path: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env["IDF_PATH"] = str(idf_path)
+    # Keep the vendored tree free of bytecode caches.
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def run_esp_idf_tools(idf_path: Path, env: dict[str, str], args: list[str]) -> None:
+    cmd = [sys.executable, str(idf_path / ESP_IDF_TOOLS_REL), "--idf-path", str(idf_path), *args]
+    print(f"  > idf_tools.py {' '.join(args)}", flush=True)
+    result = subprocess.run(cmd, cwd=str(idf_path), env=env)
+    if result.returncode != 0:
+        fail(f"ESP-IDF tools installer failed ({' '.join(args)}) with exit code {result.returncode}.")
+
+
+def export_esp_idf(idf_path: Path, env: dict[str, str]) -> dict[str, str]:
+    """Return the environment prepared by idf_tools.py export."""
+    cmd = [
+        sys.executable,
+        str(idf_path / ESP_IDF_TOOLS_REL),
+        "--idf-path",
+        str(idf_path),
+        "export",
+        "--format",
+        "key-value",
+    ]
+    print("  > idf_tools.py export --format key-value")
+    result = subprocess.run(cmd, cwd=str(idf_path), env=env, text=True, capture_output=True)
+    if result.returncode != 0:
+        err = (result.stderr or result.stdout or "").strip()
+        fail("ESP-IDF environment export failed" + (f":\n{err}" if err else "."))
+
+    exported = env.copy()
+    for line in result.stdout.splitlines():
+        key, separator, value = line.partition("=")
+        if not separator or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            continue
+        if key == "PATH":
+            prefix = [part for part in value.split(os.pathsep) if part and "$PATH" not in part and "%PATH%" not in part]
+            exported["PATH"] = os.pathsep.join([*prefix, env.get("PATH", "")])
+        else:
+            exported[key] = value
+    return exported
+
+
+def install_esp_idf_toolchain(root: Path) -> None:
+    if not root.is_dir():
+        fail(
+            f"GEN framework path not found: '{root}'. "
+            "Run INSTALL GEN first (or pass an existing framework tree)."
+        )
+
+    idf_path = root / ESP_IDF_REL
+    if not idf_path.is_dir() or not (idf_path / "tools" / "idf_tools.py").is_file():
+        run_microcontroler(root, "INSTALL", "ESP32")
+    version = check_esp_idf(idf_path)
+    env = esp_idf_environment(idf_path)
+    tools_path = Path(env.get("IDF_TOOLS_PATH") or "~/.espressif").expanduser().resolve()
+    env["IDF_TOOLS_PATH"] = str(tools_path)
+    # Build the Python environment for this ESP-IDF release, not a previously exported one.
+    env.pop("IDF_PYTHON_ENV_PATH", None)
+
+    host = "Windows" if os.name == "nt" else "Linux"
+    print()
+    print(f"INSTALL ESP_IDF_TOOLCHAIN ({host}) -> host compiler")
+    print(f"  ESP-IDF {version}: {idf_path}")
+    print(f"  submodules: {len(esp_idf_submodules(idf_path))} present")
+    print(f"  host tools: {tools_path}")
+    print()
+
+    run_esp_idf_tools(idf_path, env, ["install"])
+    print()
+    run_esp_idf_tools(idf_path, env, ["install-python-env"])
+    print()
+
+    exported = export_esp_idf(idf_path, env)
+    compilers: list[str] = []
+    for name in ESP_IDF_COMPILERS:
+        compiler = shutil.which(name, path=exported["PATH"])
+        if compiler is None:
+            fail(f"{name} was not found after installing the ESP-IDF tools.")
+        result = subprocess.run([compiler, "--version"], env=exported, text=True, capture_output=True)
+        if result.returncode != 0:
+            fail(f"{compiler} failed to run with exit code {result.returncode}.")
+        print(f"  {compiler}: {result.stdout.splitlines()[0]}")
+        compilers.append(compiler)
+
+    python_env = exported.get("IDF_PYTHON_ENV_PATH")
+    if not python_env:
+        fail("ESP-IDF Python environment was not found after installation.")
+    if os.name == "nt":
+        python_bin = Path(python_env) / "Scripts" / "python.exe"
+    else:
+        python_bin = Path(python_env) / "bin" / "python"
+    sys.stdout.flush()
+    check = subprocess.run(
+        [str(python_bin), str(idf_path / ESP_IDF_TOOLS_REL), "--idf-path", str(idf_path), "check-python-dependencies"],
+        cwd=str(idf_path),
+        env=exported,
+    )
+    if check.returncode != 0:
+        fail(f"ESP-IDF Python environment check failed with exit code {check.returncode}.")
+    print(f"  Python environment: {python_env}")
+
+    print()
+    print(f"INSTALL ESP_IDF_TOOLCHAIN completed: {compilers[0]}")
+    if os.name == "nt":
+        print(f"  activate in a shell: {idf_path / 'export.bat'}")
+    else:
+        print(f"  activate in a shell: . {idf_path / 'export.sh'}")
 
 
 def compile_script(root: Path) -> Path:
@@ -584,11 +883,28 @@ def main(argv: list[str]) -> int:
     if command != command.upper():
         fail(f"unknown command '{command}'. Commands must be uppercase. Run without args for help.")
 
-    if command == "INSTALL":
-        if len(argv) < 3:
-            fail("usage: INSTALL GEN|GEN_NOTANDROID|ANDROID_NDK-SDK|ARM_GNU_TOOLCHAIN <absolute_path>")
+    if command in {"INSTALL", "UPDATE", "CHECK"}:
+        if len(argv) != 3:
+            fail(f"usage: {command} <TARGET> <absolute_path>")
         target = argv[1]
         path = resolve_absolute_path(argv[2])
+        if is_microcontroler_selector(target):
+            run_microcontroler(path, command, target)
+            return 0
+        if command == "CHECK":
+            fail(
+                f"unknown CHECK target '{target}'. "
+                "Use STM32, ESP32, or one STM32 series such as STM32_F0."
+            )
+        if command == "UPDATE":
+            if target != "GEN":
+                fail(
+                    f"unknown UPDATE target '{target}'. "
+                    "Use GEN, STM32, ESP32, or one STM32 series such as STM32_F0."
+                )
+            require_git()
+            update_gen(path)
+            return 0
         if target == "GEN":
             require_git()
             install_gen(path, install_android=True)
@@ -603,17 +919,15 @@ def main(argv: list[str]) -> int:
         if target == ARM_GNU_TARGET:
             install_arm_gnu_toolchain(path)
             return 0
+        if target == ESP_IDF_TARGET:
+            require_git()
+            install_esp_idf_toolchain(path)
+            return 0
         fail(
             f"unknown INSTALL target '{target}'. "
-            "Use GEN, GEN_NOTANDROID, ANDROID_NDK-SDK, or ARM_GNU_TOOLCHAIN."
+            "Use GEN, GEN_NOTANDROID, ANDROID_NDK-SDK, ARM_GNU_TOOLCHAIN, "
+            "ESP_IDF_TOOLCHAIN, STM32, ESP32, or one STM32 series such as STM32_F0."
         )
-
-    if command == "UPDATE":
-        if len(argv) < 3 or argv[1] != "GEN":
-            fail("usage: UPDATE GEN <absolute_path>")
-        require_git()
-        update_gen(resolve_absolute_path(argv[2]))
-        return 0
 
     if command == "COMPILE":
         if len(argv) < 3:

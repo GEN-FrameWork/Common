@@ -33,9 +33,6 @@ endif()
 
 add_definitions(-DUSE_HAL_DRIVER)
 
-message(STATUS "[ GEN STM32 compiler: ${CMAKE_C_COMPILER} ]")
-message(STATUS "[ GEN STM32 objcopy: ${CMAKE_OBJCOPY} ]")
-
-include("${GEN_DIRECTORY}/Common/CMake/Main/GEN_Main_STM32_MCU.cmake")
+include("${GEN_DIRECTORY}/Common/CMake/Main/STM32/GEN_Main_STM32_MCU.cmake")
 
 unset(_GEN_STM32_BIN_DIR)
