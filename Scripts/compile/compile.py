@@ -476,7 +476,7 @@ def load_esp32_environment(common_root: Path) -> dict[str, str]:
     deactivate_file = exported.pop('IDF_DEACTIVATE_FILE_PATH', '')
     if deactivate_file:
         Path(deactivate_file).unlink(missing_ok=True)
-    # Keep the same build setup as the esp32 preset.
+    # Keep the same build setup as the 10-esp32 preset.
     exported.pop('IDF_CCACHE_ENABLE', None)
 
     if not exported.get('IDF_PYTHON_ENV_PATH'):

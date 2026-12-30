@@ -11,9 +11,9 @@ one STM32 series such as STM32_F0. STM32 selects every supported STM32
 package. INSTALL GEN, with no other selector, installs ESP32, STM32_F0,
 STM32_F4 and STM32_WB.
 
-STM32: clones the official ST repository and initializes the HAL and CMSIS
-device submodules. BSP and middleware submodules stay uninitialized,
-matching the current STM32CubeF0 checkout.
+STM32: clones the official ST repository and initializes the HAL, CMSIS
+device and USB device library submodules. Other BSP and middleware
+submodules stay uninitialized.
 
 ESP-IDF: downloads the pinned release zip, which includes the submodules,
 and stores the sources the way ThirdPartyLibraries already vendors them:
@@ -99,13 +99,20 @@ def package_root(package: dict[str, str]) -> Path:
     return THIRDPARTY_STM32 / package["name"]
 
 
+USB_DEVICE_SUBMODULE = "Middlewares/ST/STM32_USB_Device_Library"
+USB_DEVICE_MARKER = Path("Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c")
+
+
 def required_files(package: dict[str, str]) -> list[Path]:
     root = package_root(package)
-    return [
+    files = [
         root / "Drivers" / package["hal_dir"] / "Inc" / package["hal_header"],
         root / "Drivers" / "CMSIS" / "Include" / "cmsis_gcc.h",
         root / "Drivers" / "CMSIS" / "Device" / "ST" / package["device_dir"] / "Include" / package["device_header"],
     ]
+    if USB_DEVICE_SUBMODULE in gitmodules_paths(root):
+        files.append(root / USB_DEVICE_MARKER)
+    return files
 
 
 def package_is_valid(package: dict[str, str]) -> bool:
@@ -150,6 +157,22 @@ def validate_stm32_package(package: dict[str, str]) -> None:
     print(f"[GEN MCU] {package['name']} validation OK ({package['series']})")
 
 
+def initialize_stm32_components(package: dict[str, str]) -> None:
+    root = package_root(package)
+    hal_marker = root / "Drivers" / package["hal_dir"] / "Inc" / package["hal_header"]
+    device_marker = (
+        root / "Drivers" / "CMSIS" / "Device" / "ST" / package["device_dir"] / "Include" / package["device_header"]
+    )
+    ensure_component(root, f"Drivers/{package['hal_dir']}", hal_marker)
+    ensure_component(
+        root,
+        f"Drivers/CMSIS/Device/ST/{package['device_dir']}",
+        device_marker,
+    )
+    if USB_DEVICE_SUBMODULE in gitmodules_paths(root):
+        ensure_component(root, USB_DEVICE_SUBMODULE, root / USB_DEVICE_MARKER)
+
+
 def install_stm32_package(package: dict[str, str], *, force: bool, check_only: bool) -> None:
     root = package_root(package)
     if package_is_valid(package) and not force:
@@ -163,9 +186,15 @@ def install_stm32_package(package: dict[str, str], *, force: bool, check_only: b
     if shutil.which("git") is None:
         fail("Git is required to download STM32Cube packages.")
 
+    if root.exists() and not force and any(root.iterdir()):
+        initialize_stm32_components(package)
+        if package_is_valid(package):
+            print(f"[GEN MCU] {package['name']} submodules completed.")
+            validate_stm32_package(package)
+            return
+        fail(f"{root} exists but is incomplete. Run UPDATE to replace it.")
+
     if root.exists():
-        if not force and any(root.iterdir()):
-            fail(f"{root} exists but is incomplete. Run UPDATE to replace it.")
         print(f"[GEN MCU] Replacing {root}")
         remove_tree(root)
 
@@ -173,17 +202,7 @@ def install_stm32_package(package: dict[str, str], *, force: bool, check_only: b
     url = f"{STM32_GITHUB_ORG}/{package['name']}.git"
     print(f"[GEN MCU] Cloning {url}")
     run_git(["clone", "--depth", "1", url, str(root)])
-
-    hal_marker = root / "Drivers" / package["hal_dir"] / "Inc" / package["hal_header"]
-    device_marker = (
-        root / "Drivers" / "CMSIS" / "Device" / "ST" / package["device_dir"] / "Include" / package["device_header"]
-    )
-    ensure_component(root, f"Drivers/{package['hal_dir']}", hal_marker)
-    ensure_component(
-        root,
-        f"Drivers/CMSIS/Device/ST/{package['device_dir']}",
-        device_marker,
-    )
+    initialize_stm32_components(package)
     validate_stm32_package(package)
 
 

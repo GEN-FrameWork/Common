@@ -269,7 +269,7 @@ Selectors:
 - `ESP32` selects `esp-idf`.
 - `STM32_F0` selects one STM32 HAL1 package. The same form selects the other series: `STM32_C0`, `STM32_F1`, `STM32_F2`, `STM32_F3`, `STM32_F4`, `STM32_F7`, `STM32_G0`, `STM32_G4`, `STM32_H5`, `STM32_H7`, `STM32_H7RS`, `STM32_L0`, `STM32_L1`, `STM32_L4`, `STM32_L5`, `STM32_N6`, `STM32_U0`, `STM32_U3`, `STM32_U5`, `STM32_WB`, `STM32_WB0`, `STM32_WBA`, `STM32_WL`, `STM32_WL3`.
 
-STM32 HAL1 packages go to `ThirdPartyLibraries/STM32`. The script clones the official ST repository and initializes the HAL and CMSIS device submodules. BSP and middleware submodules stay uninitialized. HAL2 packages (`STM32CubeC5`, `STM32CubeG5`, `STM32CubeH7P`) are not downloaded.
+STM32 HAL1 packages go to `ThirdPartyLibraries/STM32`. The script clones the official ST repository and initializes the HAL, CMSIS device and USB device library submodules. Other BSP and middleware submodules stay uninitialized. HAL2 packages (`STM32CubeC5`, `STM32CubeG5`, `STM32CubeH7P`) are not downloaded.
 
 The ESP32 library is the ESP-IDF release pinned in `ThirdPartyLibraries/README.md`, currently v6.1.1, stored in `ThirdPartyLibraries/esp-idf`. The script downloads the official release zip, which already includes the submodules, and leaves the tree in the same form GEN already uses: submodule contents in place, git metadata omitted, `version.txt` recording the release. Host compilers and the ESP-IDF Python environment stay with `INSTALL ESP_IDF_TOOLCHAIN`.
 
