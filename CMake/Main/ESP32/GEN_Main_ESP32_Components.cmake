@@ -10,7 +10,7 @@
 # --------------------------------------------------------------------
 # ESP-IDF components required by the active GEN features
 
-set(GEN_ESP32_COMPONENTS freertos esptool_py esp_timer esp_system)
+set(GEN_ESP32_COMPONENTS freertos esptool_py esp_timer esp_system bootloader_support)
 if(NOT GEN_ESP32_HAL_ONLY)
   list(APPEND GEN_ESP32_COMPONENTS esp_driver_uart esp_driver_gpio)
 endif()
