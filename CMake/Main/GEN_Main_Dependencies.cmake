@@ -1245,6 +1245,7 @@ if(DIO_FEATURE)
     add_definitions(-DDIO_DNSRESOLVER_ACTIVE) 
   
     option(DIO_STREAMUDP_FEATURE                                  "Stream UDP"                                              ON )
+    option(DIO_STREAMTCPIP_FEATURE                                "Stream TCPIP"                                            ON )
 
   endif()
 
